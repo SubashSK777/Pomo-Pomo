@@ -74,6 +74,6 @@ npm run build
 
 ---
 
-### License
+### Author & License
 
-[LICENSE](LICENSE)
+Built by **[Subash Kumar K](https://github.com/SubashSK777)** · Licensed under [LICENSE](LICENSE).
