@@ -275,8 +275,8 @@ class StudyDB {
       })
     }
 
-    // 20 weeks (140 days) heatmap ending today
-    const heatmapDays = 140
+    // 26 weeks (182 days) heatmap ending today
+    const heatmapDays = 182
     const heatmapSeries = []
     for (let i = heatmapDays - 1; i >= 0; i--) {
       const d = addDays(today, -i)
