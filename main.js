@@ -400,19 +400,56 @@ async function importDataDialog() {
   return { canceled: false, filePath, ...result }
 }
 
+function readConfiguredDbDir() {
+  try {
+    const configPath = app.isPackaged
+      ? path.join(process.resourcesPath, 'db-location.txt')
+      : path.join(__dirname, 'db-location.txt')
+    if (!fs.existsSync(configPath)) return ''
+    const buf = fs.readFileSync(configPath)
+    let raw
+    if (buf.length >= 2 && buf[0] === 0xff && buf[1] === 0xfe) {
+      raw = buf.slice(2).toString('utf16le')
+    } else {
+      raw = buf.toString('utf8')
+    }
+    return raw.replace(/\0/g, '').trim().replace(/^"+|"+$/g, '')
+  } catch {
+    return ''
+  }
+}
+
+function resolveDatabasePath() {
+  const configuredDir = readConfiguredDbDir()
+  if (configuredDir) {
+    return path.join(configuredDir, 'study.db')
+  }
+  return path.join(app.getPath('userData'), 'study.db')
+}
+
 function migrateLegacyDatabase(targetDbPath) {
   if (fs.existsSync(targetDbPath)) return
   const appDataDir = app.getPath('appData')
-  const legacyDbPath = path.join(appDataDir, 'pomotro', 'study.db')
-  if (fs.existsSync(legacyDbPath)) {
-    fs.mkdirSync(path.dirname(targetDbPath), { recursive: true })
-    fs.copyFileSync(legacyDbPath, targetDbPath)
+  const candidates = [
+    path.join(app.getPath('userData'), 'study.db'),
+    path.join(appDataDir, 'pomo-pomo', 'study.db'),
+    path.join(appDataDir, 'pomotro', 'study.db')
+  ]
+  for (const candidate of candidates) {
+    if (path.resolve(candidate).toLowerCase() === path.resolve(targetDbPath).toLowerCase()) {
+      continue
+    }
+    if (fs.existsSync(candidate)) {
+      fs.mkdirSync(path.dirname(targetDbPath), { recursive: true })
+      fs.copyFileSync(candidate, targetDbPath)
+      return
+    }
   }
 }
 
 app.whenReady().then(async () => {
   app.setName('Pomo Pomo')
-  const dbPath = path.join(app.getPath('userData'), 'study.db')
+  const dbPath = resolveDatabasePath()
   migrateLegacyDatabase(dbPath)
 
   studyDb = new StudyDB(dbPath)
