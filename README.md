@@ -1,4 +1,4 @@
-![Pomo Pomo](assets/pomo-pomo-banner.svg)
+![Pomo Pomo](assets/pomo-pomo-banner.png)
 
 <p align="center">
   <img src="https://readme-typing-svg.herokuapp.com/?font=Plus+Jakarta+Sans&weight=700&size=24&pause=1000&color=38BDF8&center=true&vCenter=true&width=720&lines=Minimal+Desktop+Focus+Timer;Pomodoro+(25%2F5)+%C2%B7+Unlimited+Timer+(%E2%88%9E);Local+SQLite+Study+Log+%C2%B7+Daily+Streak+Charts" alt="Pomo Pomo" />
@@ -15,7 +15,11 @@
 ### Preview
 
 <p align="center">
-  <img src="assets/pomo-pomo-preview.svg" alt="Pomo Pomo Preview" />
+  <img src="assets/pomo-pomo-preview.svg" alt="Pomo Pomo Floating Clock and Daily Chart Preview" />
+</p>
+
+<p align="center">
+  <img src="assets/pomo-pomo-views.svg" alt="Pomo Pomo Streak Heatmap, Appearance, and Backup Preview" />
 </p>
 
 ---
@@ -37,6 +41,7 @@ Pomo-Pomo
 ├── main.js                # Electron main process, window management, tray & IPC
 ├── preload.js             # contextBridge API
 ├── db.js                  # SQLite database, streak calculation & export/import
+├── icon.png / icon.ico    # Transparent outline hippo app icons
 └── template/
     ├── index.html         # Floating timer bar
     ├── stats.html         # Overview, Streak & History, Appearance, Backup & Save
