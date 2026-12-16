@@ -1,18 +1,64 @@
 {
   "name": "pomo-pomo",
-  "version": "1.4.0",
+  "version": "1.0.0",
   "description": "Minimal desktop focus timer with Pomodoro, unlimited mode, local SQLite tracking, and daily study streak charts.",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "build": "npx electron-packager . \"Pomo Pomo\" --platform=win32 --arch=x64 --out=dist --icon=icon.ico",
+    "build": "electron-builder --win",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
   "author": "Subash Kumar K",
   "license": "ISC",
   "dependencies": {
-    "electron": "^25.2.0",
     "sql.js": "^1.13.0"
+  },
+  "devDependencies": {
+    "electron": "^25.2.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.subashsk777.pomopomo",
+    "productName": "Pomo Pomo",
+    "asar": false,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "db.js",
+      "icon.ico",
+      "icon.png",
+      "package.json",
+      "template/**/*",
+      "!assets/**"
+    ],
+    "win": {
+      "icon": "icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "Pomo-Pomo-v${version}-Portable.exe"
+    },
+    "nsis": {
+      "artifactName": "Pomo-Pomo-v${version}-Setup.exe",
+      "oneClick": true,
+      "perMachine": false
+    }
   }
 }
