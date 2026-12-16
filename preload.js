@@ -1,0 +1,31 @@
+const { contextBridge, ipcRenderer } = require('electron')
+
+contextBridge.exposeInMainWorld('pomotroAPI', {
+  recordProgress: (payload) => ipcRenderer.invoke('study:record-progress', payload),
+  flushSync: (payload) => ipcRenderer.sendSync('study:flush-sync', payload),
+  getTodayStats: () => ipcRenderer.invoke('study:get-today'),
+  getSummary: (days) => ipcRenderer.invoke('study:get-summary', days),
+  setSetting: (key, value) => ipcRenderer.invoke('study:set-setting', { key, value }),
+  getSetting: (key, fallback) => ipcRenderer.invoke('study:get-setting', { key, fallback }),
+  toggleStatsWindow: () => ipcRenderer.invoke('ui:toggle-stats'),
+  openStatsWindow: () => ipcRenderer.invoke('ui:open-stats'),
+  resetTimerPosition: () => ipcRenderer.invoke('ui:reset-position'),
+  openDbFolder: () => ipcRenderer.invoke('shell:open-db-folder'),
+  exportData: () => ipcRenderer.invoke('study:export-data'),
+  importData: () => ipcRenderer.invoke('study:import-data'),
+  quitApp: () => ipcRenderer.invoke('app:quit'),
+  minimizeStats: () => ipcRenderer.invoke('stats:minimize'),
+  toggleMaximizeStats: () => ipcRenderer.invoke('stats:toggle-maximize'),
+  closeStats: () => ipcRenderer.invoke('stats:close'),
+  isStatsMaximized: () => ipcRenderer.invoke('stats:is-maximized'),
+  onStatsMaximizedChanged: (callback) => {
+    const handler = (_event, isMax) => callback(isMax)
+    ipcRenderer.on('stats-window-maximized', handler)
+    return () => ipcRenderer.removeListener('stats-window-maximized', handler)
+  },
+  onStudyDataUpdated: (callback) => {
+    const handler = (_event, data) => callback(data)
+    ipcRenderer.on('study-data-updated', handler)
+    return () => ipcRenderer.removeListener('study-data-updated', handler)
+  }
+})

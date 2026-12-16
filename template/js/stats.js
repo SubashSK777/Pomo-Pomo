@@ -1,0 +1,466 @@
+let selectedDays = 14
+let currentSummary = null
+let chartBars = []
+
+function formatHuman(totalSeconds) {
+  const sec = Math.max(0, Math.floor(Number(totalSeconds) || 0))
+  const h = Math.floor(sec / 3600)
+  const m = Math.floor((sec % 3600) / 60)
+  const s = sec % 60
+  if (h > 0) return m > 0 ? `${h}h ${m}m` : `${h}h`
+  if (m > 0) return `${m}m`
+  if (sec > 0) return `${s}s`
+  return '0m'
+}
+
+function formatAxisLabel(minutes) {
+  if (minutes >= 60) {
+    const h = minutes / 60
+    return Number.isInteger(h) ? `${h}h` : `${h.toFixed(1)}h`
+  }
+  return `${Math.round(minutes)}m`
+}
+
+function shortDateLabel(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number)
+  const dt = new Date(y, m - 1, d)
+  return dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+}
+
+function formatTimeRange(startIso, endIso) {
+  try {
+    const s = new Date(startIso)
+    const e = new Date(endIso)
+    const fmt = (d) => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    return `${fmt(s)} - ${fmt(e)}`
+  } catch {
+    return '-'
+  }
+}
+
+function applyAppearance(appearance) {
+  if (!appearance) return
+  const focusNeon = appearance.neonColor || '#38bdf8'
+  const breakNeon = appearance.breakNeonColor || '#22c55e'
+  const accent = appearance.themeAccent || '#38bdf8'
+
+  document.documentElement.style.setProperty('--focus-neon', focusNeon)
+  document.documentElement.style.setProperty('--break-neon', breakNeon)
+  document.documentElement.style.setProperty('--accent', accent)
+
+  const focusPicker = document.getElementById('focus_color_picker')
+  const breakPicker = document.getElementById('break_color_picker')
+  if (focusPicker) focusPicker.value = focusNeon
+  if (breakPicker) breakPicker.value = breakNeon
+
+  document.querySelectorAll('#focus_swatches .color-swatch').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.color.toLowerCase() === focusNeon.toLowerCase())
+  })
+  document.querySelectorAll('#break_swatches .color-swatch').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.color.toLowerCase() === breakNeon.toLowerCase())
+  })
+  document.querySelectorAll('#accent_swatches .accent-chip').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.color.toLowerCase() === accent.toLowerCase())
+  })
+}
+
+function renderKpis(summary) {
+  const streak = summary.currentStreak || 0
+  document.getElementById('kpi_streak').textContent = `${streak} ${streak === 1 ? 'day' : 'days'}`
+  document.getElementById('kpi_longest').textContent = `Longest: ${summary.longestStreak || 0} days`
+
+  const todayTotal = Number(summary.today?.total_seconds || 0)
+  const todayPomo = Number(summary.today?.pomodoro_seconds || 0)
+  const todayUnlim = Number(summary.today?.unlimited_seconds || 0)
+  document.getElementById('kpi_today').textContent = formatHuman(todayTotal)
+  document.getElementById('kpi_today_split').textContent = `Pomo ${formatHuman(todayPomo)} • ∞ ${formatHuman(todayUnlim)}`
+
+  const goalSec = Math.max(60, (summary.dailyGoalMinutes || 120) * 60)
+  const goalPct = Math.min(100, Math.round((todayTotal / goalSec) * 100))
+  document.getElementById('today_goal_bar').style.width = `${goalPct}%`
+
+  const weekSec = Number(summary.weekSeconds || 0)
+  document.getElementById('kpi_week').textContent = formatHuman(weekSec)
+  document.getElementById('kpi_week_avg').textContent = `Avg: ${formatHuman(weekSec / 7)} / day`
+
+  document.getElementById('kpi_alltime').textContent = formatHuman(summary.totalAllTimeSeconds || 0)
+  document.getElementById('kpi_alltime_meta').textContent = `${summary.totalDaysStudied || 0} active days • ${summary.totalPomodoros || 0} pomodoros`
+
+  document.getElementById('streak_summary_line').textContent =
+    `Current streak: ${streak}d • Longest: ${summary.longestStreak || 0}d • Active days: ${summary.totalDaysStudied || 0}`
+
+  document.getElementById('goal_input').value = summary.dailyGoalMinutes || 120
+  document.getElementById('db_path').textContent = summary.dbPath || ''
+}
+
+function renderDailyChart(summary) {
+  const canvas = document.getElementById('daily_chart')
+  const wrap = document.getElementById('chart_wrap')
+  const dpr = window.devicePixelRatio || 1
+  const width = wrap.clientWidth
+  const height = wrap.clientHeight
+  if (width <= 0 || height <= 0) return
+
+  canvas.width = width * dpr
+  canvas.height = height * dpr
+  const ctx = canvas.getContext('2d')
+  ctx.scale(dpr, dpr)
+  ctx.clearRect(0, 0, width, height)
+
+  const accentColor = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#38bdf8'
+  const series = summary.dailySeries || []
+  const goalMinutes = Number(summary.dailyGoalMinutes) || 120
+  const maxDataMinutes = series.reduce((mx, d) => Math.max(mx, d.total_seconds / 60), 0)
+  const rawMax = Math.max(goalMinutes * 1.1, maxDataMinutes * 1.15, 30)
+  const step = rawMax <= 60 ? 15 : rawMax <= 180 ? 30 : 60
+  const maxMinutes = Math.ceil(rawMax / step) * step
+
+  const padLeft = 42
+  const padRight = 12
+  const padTop = 10
+  const padBottom = 24
+  const plotW = width - padLeft - padRight
+  const plotH = height - padTop - padBottom
+
+  ctx.font = '11px "Plus Jakarta Sans", "Segoe UI", sans-serif'
+  ctx.textAlign = 'right'
+  ctx.textBaseline = 'middle'
+  const gridSteps = 4
+  for (let i = 0; i <= gridSteps; i++) {
+    const valMin = (maxMinutes / gridSteps) * i
+    const y = padTop + plotH - (valMin / maxMinutes) * plotH
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)'
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.moveTo(padLeft, y)
+    ctx.lineTo(width - padRight, y)
+    ctx.stroke()
+
+    ctx.fillStyle = '#64748b'
+    ctx.fillText(formatAxisLabel(valMin), padLeft - 6, y)
+  }
+
+  const goalY = padTop + plotH - (goalMinutes / maxMinutes) * plotH
+  if (goalY >= padTop && goalY <= padTop + plotH) {
+    ctx.save()
+    ctx.setLineDash([5, 4])
+    ctx.strokeStyle = 'rgba(34, 197, 94, 0.7)'
+    ctx.lineWidth = 1.2
+    ctx.beginPath()
+    ctx.moveTo(padLeft, goalY)
+    ctx.lineTo(width - padRight, goalY)
+    ctx.stroke()
+    ctx.restore()
+  }
+
+  chartBars = []
+  const count = series.length || 1
+  const slotW = plotW / count
+  const barW = Math.max(6, Math.min(28, slotW * 0.62))
+  const labelEvery = count > 20 ? 5 : count > 10 ? 2 : 1
+
+  series.forEach((day, idx) => {
+    const pomoMin = day.pomodoro_seconds / 60
+    const unlimMin = day.unlimited_seconds / 60
+    const totalMin = pomoMin + unlimMin
+
+    const x = padLeft + idx * slotW + (slotW - barW) / 2
+    const totalH = (totalMin / maxMinutes) * plotH
+    const pomoH = (pomoMin / maxMinutes) * plotH
+    const unlimH = (unlimMin / maxMinutes) * plotH
+    const baseY = padTop + plotH
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.025)'
+    ctx.fillRect(x, padTop, barW, plotH)
+
+    if (pomoH > 0) {
+      ctx.fillStyle = '#fb923c'
+      ctx.fillRect(x, baseY - pomoH, barW, pomoH)
+    }
+
+    if (unlimH > 0) {
+      ctx.fillStyle = accentColor
+      ctx.fillRect(x, baseY - pomoH - unlimH, barW, unlimH)
+    }
+
+    if (idx === count - 1) {
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)'
+      ctx.lineWidth = 1
+      ctx.strokeRect(x - 0.5, baseY - Math.max(totalH, 2), barW + 1, Math.max(totalH, 2))
+    }
+
+    if (idx % labelEvery === 0 || idx === count - 1) {
+      ctx.fillStyle = idx === count - 1 ? '#fbbf24' : '#94a3b8'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'top'
+      ctx.fillText(shortDateLabel(day.date), x + barW / 2, baseY + 6)
+    }
+
+    chartBars.push({ x: padLeft + idx * slotW, w: slotW, day })
+  })
+}
+
+function renderHeatmap(summary) {
+  const grid = document.getElementById('heatmap_grid')
+  const info = document.getElementById('heatmap_info')
+  grid.innerHTML = ''
+
+  const series = summary.heatmapSeries || []
+  const goalSec = Math.max(60, (summary.dailyGoalMinutes || 120) * 60)
+  const todayDate = summary.today?.date
+
+  series.forEach((day) => {
+    const cell = document.createElement('span')
+    const sec = Number(day.total_seconds || 0)
+    let lvl = 0
+    if (sec > 0) {
+      const ratio = sec / goalSec
+      if (ratio >= 1) lvl = 4
+      else if (ratio >= 0.6) lvl = 3
+      else if (ratio >= 0.25) lvl = 2
+      else lvl = 1
+    }
+    cell.className = `hm-cell lvl-${lvl}${day.date === todayDate ? ' today-cell' : ''}`
+    cell.addEventListener('mouseenter', () => {
+      info.textContent = `${shortDateLabel(day.date)} (${day.date}): ${formatHuman(sec)} — Pomo ${formatHuman(day.pomodoro_seconds)}, Unlimited ${formatHuman(day.unlimited_seconds)}`
+    })
+    grid.appendChild(cell)
+  })
+}
+
+function renderSessions(summary) {
+  const tbody = document.getElementById('sessions_tbody')
+  const rows = summary.recentSessions || []
+  document.getElementById('sessions_count_label').textContent = `${rows.length} shown`
+
+  if (rows.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" class="empty-row">No study sessions recorded yet. Start a timer!</td></tr>'
+    return
+  }
+
+  tbody.innerHTML = rows.map((r) => `
+    <tr>
+      <td>${shortDateLabel(r.date)}</td>
+      <td><span class="mode-pill ${r.mode}">${r.mode === 'pomodoro' ? 'Pomodoro' : 'Unlimited'}</span></td>
+      <td>${formatTimeRange(r.started_at, r.ended_at)}</td>
+      <td class="num">${formatHuman(r.duration_seconds)}</td>
+    </tr>
+  `).join('')
+}
+
+function renderAll(summary) {
+  currentSummary = summary
+  if (summary.appearance) applyAppearance(summary.appearance)
+  renderKpis(summary)
+  renderDailyChart(summary)
+  renderHeatmap(summary)
+  renderSessions(summary)
+}
+
+async function refreshSummary() {
+  try {
+    const summary = await window.pomotroAPI.getSummary(selectedDays)
+    renderAll(summary)
+  } catch (err) {
+    console.error('Failed to load study summary:', err)
+  }
+}
+
+// Page-by-page navigation
+document.querySelectorAll('.nav-tab').forEach((tab) => {
+  tab.addEventListener('click', () => {
+    const target = tab.dataset.page
+    document.querySelectorAll('.nav-tab').forEach((t) => {
+      const active = t === tab
+      t.classList.toggle('active', active)
+      t.setAttribute('aria-selected', active ? 'true' : 'false')
+    })
+    document.querySelectorAll('.page-view').forEach((page) => {
+      page.classList.toggle('active', page.id === `page_${target}`)
+    })
+    if (target === 'overview' && currentSummary) {
+      requestAnimationFrame(() => renderDailyChart(currentSummary))
+    }
+  })
+})
+
+// Chart tooltip interaction
+const chartCanvas = document.getElementById('daily_chart')
+const tooltip = document.getElementById('chart_tooltip')
+const chartWrap = document.getElementById('chart_wrap')
+
+chartCanvas.addEventListener('mousemove', (e) => {
+  const rect = chartCanvas.getBoundingClientRect()
+  const mx = e.clientX - rect.left
+  const hit = chartBars.find((b) => mx >= b.x && mx <= b.x + b.w)
+  if (!hit) {
+    tooltip.hidden = true
+    return
+  }
+
+  const d = hit.day
+  tooltip.innerHTML = `
+    <strong>${shortDateLabel(d.date)}</strong> (${d.date})<br>
+    Total: <strong>${formatHuman(d.total_seconds)}</strong><br>
+    Pomodoro: ${formatHuman(d.pomodoro_seconds)} • ∞: ${formatHuman(d.unlimited_seconds)}
+  `
+  tooltip.hidden = false
+
+  const tipW = tooltip.offsetWidth
+  const left = Math.min(chartWrap.clientWidth - tipW - 6, Math.max(6, mx - tipW / 2))
+  tooltip.style.left = `${left}px`
+  tooltip.style.top = '8px'
+})
+
+chartCanvas.addEventListener('mouseleave', () => {
+  tooltip.hidden = true
+})
+
+document.querySelectorAll('.range-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    selectedDays = Number(btn.dataset.days) || 14
+    document.querySelectorAll('.range-btn').forEach((b) => b.classList.toggle('active', b === btn))
+    refreshSummary()
+  })
+})
+
+function clampGoalMinutes(raw) {
+  const digits = String(raw || '').replace(/[^0-9]/g, '')
+  const parsed = Number(digits)
+  if (!parsed) return 120
+  return Math.max(5, Math.min(720, Math.round(parsed)))
+}
+
+let bannerTimer = null
+function showStatus(message, isError = false) {
+  const banner = document.getElementById('status_banner')
+  banner.textContent = message
+  banner.classList.toggle('error', isError)
+  banner.hidden = false
+  if (bannerTimer) clearTimeout(bannerTimer)
+  bannerTimer = setTimeout(() => {
+    banner.hidden = true
+  }, 5000)
+}
+
+async function saveGoalValue(val) {
+  const clean = clampGoalMinutes(val)
+  const input = document.getElementById('goal_input')
+  input.value = clean
+  await window.pomotroAPI.setSetting('daily_goal_minutes', String(clean))
+  showStatus(`Daily study goal updated to ${clean} minutes.`)
+  refreshSummary()
+}
+
+document.getElementById('goal_dec_btn').addEventListener('click', () => {
+  const next = Math.max(5, clampGoalMinutes(document.getElementById('goal_input').value) - 15)
+  saveGoalValue(next)
+})
+
+document.getElementById('goal_inc_btn').addEventListener('click', () => {
+  const next = Math.min(720, clampGoalMinutes(document.getElementById('goal_input').value) + 15)
+  saveGoalValue(next)
+})
+
+document.getElementById('goal_input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') saveGoalValue(e.target.value)
+})
+
+document.getElementById('save_goal_btn').addEventListener('click', () => {
+  saveGoalValue(document.getElementById('goal_input').value)
+})
+
+// Appearance controls
+async function saveColorSetting(key, color) {
+  await window.pomotroAPI.setSetting(key, color)
+}
+
+document.querySelectorAll('#focus_swatches .color-swatch').forEach((btn) => {
+  btn.addEventListener('click', () => saveColorSetting('neon_color', btn.dataset.color))
+})
+document.getElementById('focus_color_picker').addEventListener('input', (e) => {
+  saveColorSetting('neon_color', e.target.value)
+})
+
+document.querySelectorAll('#break_swatches .color-swatch').forEach((btn) => {
+  btn.addEventListener('click', () => saveColorSetting('break_neon_color', btn.dataset.color))
+})
+document.getElementById('break_color_picker').addEventListener('input', (e) => {
+  saveColorSetting('break_neon_color', e.target.value)
+})
+
+document.querySelectorAll('#accent_swatches .accent-chip').forEach((btn) => {
+  btn.addEventListener('click', () => saveColorSetting('theme_accent', btn.dataset.color))
+})
+
+// Backup & Save Location controls
+document.getElementById('export_btn').addEventListener('click', async () => {
+  try {
+    const res = await window.pomotroAPI.exportData()
+    if (res && !res.canceled) {
+      showStatus(`Exported ${res.daysCount} days and ${res.sessionsCount} sessions to ${res.filePath}`)
+    }
+  } catch (err) {
+    showStatus(`Export failed: ${err.message}`, true)
+  }
+})
+
+document.getElementById('import_btn').addEventListener('click', async () => {
+  try {
+    const res = await window.pomotroAPI.importData()
+    if (res && !res.canceled) {
+      showStatus(`Imported (${res.strategy}): ${res.sessionsImported} new sessions, ${res.sessionsUpdated} updated across ${res.daysAffected} days.`)
+      refreshSummary()
+    }
+  } catch (err) {
+    showStatus(`Import failed: ${err.message}`, true)
+  }
+})
+
+document.getElementById('copy_db_path_btn').addEventListener('click', async () => {
+  const dbPath = document.getElementById('db_path').textContent
+  if (dbPath && navigator.clipboard) {
+    await navigator.clipboard.writeText(dbPath)
+    showStatus('Database path copied to clipboard.')
+  }
+})
+
+document.getElementById('open_db_folder_btn').addEventListener('click', () => {
+  window.pomotroAPI.openDbFolder()
+})
+
+document.getElementById('reset_pos_btn').addEventListener('click', () => {
+  window.pomotroAPI.resetTimerPosition()
+  showStatus('Floating timer snapped back to bottom-right.')
+})
+
+window.addEventListener('resize', () => {
+  if (currentSummary) renderDailyChart(currentSummary)
+})
+
+window.pomotroAPI.onStudyDataUpdated((payload) => {
+  if (payload && payload.appearance) {
+    applyAppearance(payload.appearance)
+  }
+  refreshSummary()
+})
+
+const MAXIMIZE_SVG = `<rect x="2" y="2" width="8" height="8" rx="1"/>`
+const RESTORE_SVG = `<path d="M4 2.5h5.5a1 1 0 0 1 1 1V9"/><rect x="2" y="4" width="6.5" height="6.5" rx="1"/>`
+
+function updateMaxIcon(isMax) {
+  const icon = document.getElementById('win_max_icon')
+  const btn = document.getElementById('win_max_btn')
+  if (icon) icon.innerHTML = isMax ? RESTORE_SVG : MAXIMIZE_SVG
+  if (btn) btn.title = isMax ? 'Restore' : 'Maximize'
+}
+
+document.getElementById('win_min_btn').addEventListener('click', () => window.pomotroAPI.minimizeStats())
+document.getElementById('win_max_btn').addEventListener('click', async () => {
+  updateMaxIcon(await window.pomotroAPI.toggleMaximizeStats())
+})
+document.getElementById('win_close_btn').addEventListener('click', () => window.pomotroAPI.closeStats())
+window.pomotroAPI.onStatsMaximizedChanged(updateMaxIcon)
+window.pomotroAPI.isStatsMaximized().then(updateMaxIcon).catch(() => {})
+
+refreshSummary()

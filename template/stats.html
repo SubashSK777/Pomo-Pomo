@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Pomo Pomo — Study Streak &amp; Settings</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/stats.css">
+</head>
+<body>
+  <div class="titlebar">
+    <div class="titlebar-left">
+      <img src="../icon.png" class="titlebar-logo" alt="Pomo Pomo">
+      <span class="titlebar-title">Pomo Pomo</span>
+      <span class="titlebar-badge">Focus &amp; Streak Studio</span>
+    </div>
+    <div class="titlebar-controls">
+      <button type="button" class="win-btn" id="win_min_btn" title="Minimize" aria-label="Minimize">
+        <svg viewBox="0 0 12 12" width="11" height="11" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+          <line x1="2" y1="6" x2="10" y2="6"/>
+        </svg>
+      </button>
+      <button type="button" class="win-btn" id="win_max_btn" title="Maximize" aria-label="Maximize">
+        <svg id="win_max_icon" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+          <rect x="2" y="2" width="8" height="8" rx="1"/>
+        </svg>
+      </button>
+      <button type="button" class="win-btn win-close-btn" id="win_close_btn" title="Close" aria-label="Close">
+        <svg viewBox="0 0 12 12" width="11" height="11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
+          <line x1="2.5" y1="2.5" x2="9.5" y2="9.5"/>
+          <line x1="9.5" y1="2.5" x2="2.5" y2="9.5"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <nav class="page-nav" role="tablist" aria-label="Pomo Pomo Sections">
+      <button type="button" class="nav-tab active" data-page="overview" role="tab" aria-selected="true">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="7" width="4" height="14" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg>
+        Overview
+      </button>
+      <button type="button" class="nav-tab" data-page="streak" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c.6 3.5 3.2 5.4 4.5 7.7A6.5 6.5 0 1 1 6 13.5c0-2.1 1-4.1 2.6-5.5 0 1.8.8 3 2.1 3.7C10.2 8.7 10.7 5.5 12 2z"/></svg>
+        Streak &amp; History
+      </button>
+      <button type="button" class="nav-tab" data-page="appearance" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.7-.7 1.7-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H17c2.8 0 5-2.2 5-5 0-5-4.5-9.6-10-9.6z"/></svg>
+        Appearance
+      </button>
+      <button type="button" class="nav-tab" data-page="backup" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></svg>
+        Backup &amp; Save
+      </button>
+    </nav>
+
+    <div class="status-banner" id="status_banner" hidden></div>
+
+    <main class="pages-wrap">
+      <!-- PAGE 1: OVERVIEW -->
+      <section class="page-view active" id="page_overview">
+        <div class="kpi-grid">
+          <div class="kpi-card streak-card">
+            <div class="kpi-label">Current Streak</div>
+            <div class="kpi-value" id="kpi_streak">0 days</div>
+            <div class="kpi-sub" id="kpi_longest">Longest: 0 days</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">Today's Study</div>
+            <div class="kpi-value" id="kpi_today">0m</div>
+            <div class="kpi-sub" id="kpi_today_split">Pomo 0m • ∞ 0m</div>
+            <div class="goal-bar-wrap">
+              <div class="goal-bar-fill" id="today_goal_bar" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">Last 7 Days</div>
+            <div class="kpi-value" id="kpi_week">0m</div>
+            <div class="kpi-sub" id="kpi_week_avg">Avg: 0m / day</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">All-Time Total</div>
+            <div class="kpi-value" id="kpi_alltime">0m</div>
+            <div class="kpi-sub" id="kpi_alltime_meta">0 active days • 0 pomodoros</div>
+          </div>
+        </div>
+
+        <div class="panel chart-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Daily Study Time</h2>
+              <div class="legend">
+                <span class="legend-item"><span class="swatch swatch-pomo"></span>Pomodoro</span>
+                <span class="legend-item"><span class="swatch swatch-unlim"></span>Unlimited</span>
+                <span class="legend-item"><span class="swatch swatch-goal"></span>Daily Goal</span>
+              </div>
+            </div>
+            <div class="range-tabs" role="group" aria-label="Chart range">
+              <button type="button" class="range-btn" data-days="7">7D</button>
+              <button type="button" class="range-btn active" data-days="14">14D</button>
+              <button type="button" class="range-btn" data-days="30">30D</button>
+            </div>
+          </div>
+
+          <div class="chart-wrap" id="chart_wrap">
+            <canvas id="daily_chart"></canvas>
+            <div class="chart-tooltip" id="chart_tooltip" hidden></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 2: STREAK & HISTORY -->
+      <section class="page-view" id="page_streak">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Study Streak Heatmap (20 Weeks)</h2>
+              <p class="panel-sub" id="streak_summary_line">Every active day extends your study streak</p>
+            </div>
+            <div class="heatmap-legend">
+              <span>Less</span>
+              <span class="hm-cell lvl-0"></span>
+              <span class="hm-cell lvl-1"></span>
+              <span class="hm-cell lvl-2"></span>
+              <span class="hm-cell lvl-3"></span>
+              <span class="hm-cell lvl-4"></span>
+              <span>More</span>
+            </div>
+          </div>
+          <div class="heatmap-scroll">
+            <div class="heatmap-grid" id="heatmap_grid"></div>
+          </div>
+          <div class="heatmap-hover-info" id="heatmap_info">Hover a square to inspect exact daily breakdown</div>
+        </div>
+
+        <div class="panel sessions-panel">
+          <div class="panel-header">
+            <h2>Recent Study Sessions</h2>
+            <span class="panel-sub" id="sessions_count_label">Latest 30</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Mode</th>
+                  <th>Window</th>
+                  <th class="num">Duration</th>
+                </tr>
+              </thead>
+              <tbody id="sessions_tbody">
+                <tr><td colspan="4" class="empty-row">No study sessions recorded yet. Start a timer!</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 3: APPEARANCE -->
+      <section class="page-view" id="page_appearance">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Pomodoro Neon Border Glow</h2>
+              <p class="panel-sub">Customize the neon progress line along the bottom edge of the floating clock (Pomodoro mode only)</p>
+            </div>
+          </div>
+
+          <div class="neon-preview-box">
+            <div class="mini-timer-preview">
+              <div class="mini-timer-text">18:42 <span class="mini-timer-meta">FOCUS • 1/4</span></div>
+              <div class="mini-neon-track">
+                <div class="mini-neon-line" id="preview_focus_line" style="width: 68%"></div>
+              </div>
+            </div>
+            <div class="mini-timer-preview">
+              <div class="mini-timer-text">03:15 <span class="mini-timer-meta">BREAK • 1/4</span></div>
+              <div class="mini-neon-track">
+                <div class="mini-neon-line" id="preview_break_line" style="width: 65%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="appearance-grid">
+            <div class="color-group">
+              <label class="group-title">Focus Neon Color</label>
+              <div class="swatch-row" id="focus_swatches">
+                <button type="button" class="color-swatch" data-color="#38bdf8" style="--c:#38bdf8" title="Electric Cyan"></button>
+                <button type="button" class="color-swatch" data-color="#f43f5e" style="--c:#f43f5e" title="Crimson Neon"></button>
+                <button type="button" class="color-swatch" data-color="#a855f7" style="--c:#a855f7" title="Ultraviolet"></button>
+                <button type="button" class="color-swatch" data-color="#22c55e" style="--c:#22c55e" title="Laser Green"></button>
+                <button type="button" class="color-swatch" data-color="#f59e0b" style="--c:#f59e0b" title="Solar Amber"></button>
+                <button type="button" class="color-swatch" data-color="#ec4899" style="--c:#ec4899" title="Magenta Pulse"></button>
+                <button type="button" class="color-swatch" data-color="#e2e8f0" style="--c:#e2e8f0" title="Pure Ice"></button>
+                <label class="custom-color-pill" title="Custom Focus Color">
+                  <input type="color" id="focus_color_picker" value="#38bdf8">
+                  <span>Custom</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="color-group">
+              <label class="group-title">Break Neon Color</label>
+              <div class="swatch-row" id="break_swatches">
+                <button type="button" class="color-swatch" data-color="#22c55e" style="--c:#22c55e" title="Mint Emerald"></button>
+                <button type="button" class="color-swatch" data-color="#14b8a6" style="--c:#14b8a6" title="Aqua Teal"></button>
+                <button type="button" class="color-swatch" data-color="#38bdf8" style="--c:#38bdf8" title="Sky Blue"></button>
+                <button type="button" class="color-swatch" data-color="#84cc16" style="--c:#84cc16" title="Neon Lime"></button>
+                <button type="button" class="color-swatch" data-color="#a78bfa" style="--c:#a78bfa" title="Soft Lavender"></button>
+                <button type="button" class="color-swatch" data-color="#fb923c" style="--c:#fb923c" title="Warm Peach"></button>
+                <label class="custom-color-pill" title="Custom Break Color">
+                  <input type="color" id="break_color_picker" value="#22c55e">
+                  <span>Custom</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="color-group">
+              <label class="group-title">Dashboard Accent Theme</label>
+              <div class="swatch-row" id="accent_swatches">
+                <button type="button" class="accent-chip" data-color="#38bdf8"><span class="chip-dot" style="background:#38bdf8"></span>Cyan</button>
+                <button type="button" class="accent-chip" data-color="#f43f5e"><span class="chip-dot" style="background:#f43f5e"></span>Crimson</button>
+                <button type="button" class="accent-chip" data-color="#a855f7"><span class="chip-dot" style="background:#a855f7"></span>Violet</button>
+                <button type="button" class="accent-chip" data-color="#22c55e"><span class="chip-dot" style="background:#22c55e"></span>Emerald</button>
+                <button type="button" class="accent-chip" data-color="#f59e0b"><span class="chip-dot" style="background:#f59e0b"></span>Amber</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 4: BACKUP & SAVE LOCATION -->
+      <section class="page-view" id="page_backup">
+        <div class="backup-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Daily Study Goal</h2>
+                <p class="panel-sub">Target used for your daily progress bar &amp; chart goal line</p>
+              </div>
+            </div>
+            <div class="goal-control">
+              <div class="goal-stepper">
+                <button type="button" class="step-btn" id="goal_dec_btn" title="Decrease by 15 min" aria-label="Decrease daily goal">&minus;</button>
+                <input type="text" inputmode="numeric" id="goal_input" value="120" aria-label="Daily goal in minutes">
+                <span class="goal-unit">min</span>
+                <button type="button" class="step-btn" id="goal_inc_btn" title="Increase by 15 min" aria-label="Increase daily goal">+</button>
+              </div>
+              <button type="button" class="primary-action-btn" id="save_goal_btn">Save Goal</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Export &amp; Import Data</h2>
+                <p class="panel-sub">Back up or restore your sessions as JSON or SQLite (.db)</p>
+              </div>
+            </div>
+            <div class="data-actions">
+              <button type="button" class="action-btn" id="export_btn">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Export Backup
+              </button>
+              <button type="button" class="action-btn" id="import_btn">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                Import Backup
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Save Location &amp; Floating Bar</h2>
+              <p class="panel-sub">Your local SQLite database file and floating timer window position</p>
+            </div>
+          </div>
+          <div class="save-location-row">
+            <code class="db-path-box" id="db_path">...</code>
+            <div class="location-buttons">
+              <button type="button" class="action-btn" id="copy_db_path_btn">Copy Path</button>
+              <button type="button" class="action-btn" id="open_db_folder_btn">Open Folder</button>
+              <button type="button" class="action-btn" id="reset_pos_btn">Reset Timer Position</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/stats.js"></script>
+</body>
+</html>

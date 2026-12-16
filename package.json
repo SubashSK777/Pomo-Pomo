@@ -1,0 +1,18 @@
+{
+  "name": "pomo-pomo",
+  "version": "1.4.0",
+  "description": "Pomo Pomo — Minimal hippo desktop focus timer with Pomodoro, Unlimited Flow mode, local SQLite study tracking, and streak analytics.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "npx electron-packager . \"Pomo Pomo\" --platform=win32 --arch=x64 --out=dist --icon=icon.ico",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "Subash Kumar K",
+  "license": "ISC",
+  "dependencies": {
+    "electron": "^25.2.0",
+    "sql.js": "^1.13.0"
+  }
+}
