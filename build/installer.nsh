@@ -1,7 +1,7 @@
-!ifndef BUILD_UNINSTALLER
-  !include "nsDialogs.nsh"
-  !include "LogicLib.nsh"
+!include "nsDialogs.nsh"
+!include "LogicLib.nsh"
 
+!ifndef BUILD_UNINSTALLER
   Var DbDialog
   Var DbLabel
   Var DbHintLabel
@@ -90,8 +90,82 @@
     WriteRegStr HKLM "Software\Pomo Pomo" "DatabaseDir" "$DbFolder"
   !macroend
 !else
+  Var UnDbDialog
+  Var UnDbInfoLabel
+  Var UnDbPathLabel
+  Var UnDbCheckbox
+  Var UnDbWarnLabel
+  Var unDbFolder
+  Var DeleteStudyDb
+
+  !macro customUnInit
+    StrCpy $DeleteStudyDb "0"
+    ReadRegStr $unDbFolder HKLM "Software\Pomo Pomo" "DatabaseDir"
+    ${If} $unDbFolder == ""
+      SetShellVarContext current
+      ${If} ${FileExists} "$APPDATA\pomo-pomo\study.db"
+        StrCpy $unDbFolder "$APPDATA\pomo-pomo"
+      ${Else}
+        StrCpy $unDbFolder "$APPDATA\Pomo Pomo"
+      ${EndIf}
+      SetShellVarContext all
+    ${EndIf}
+  !macroend
+
+  !macro customUnWelcomePage
+    !insertmacro MUI_UNPAGE_WELCOME
+    UninstPage custom un.DatabaseCleanupPageCreate un.DatabaseCleanupPageLeave
+
+    Function un.DatabaseCleanupPageCreate
+      ${if} ${isUpdated}
+        Abort
+      ${endif}
+      !insertmacro MUI_HEADER_TEXT "Study Database Options" "Choose whether to keep or delete your local study history database."
+      nsDialogs::Create 1018
+      Pop $UnDbDialog
+      ${If} $UnDbDialog == error
+        Abort
+      ${EndIf}
+
+      ${NSD_CreateLabel} 0 0 100% 24u "By default, Pomo Pomo keeps your study history intact so you can reinstall anytime without losing streaks."
+      Pop $UnDbInfoLabel
+
+      ${NSD_CreateLabel} 0 28u 100% 24u "Database location:$\r$\n$unDbFolder\study.db"
+      Pop $UnDbPathLabel
+
+      ${NSD_CreateCheckbox} 0 60u 100% 14u "Also delete my local study database (study.db)"
+      Pop $UnDbCheckbox
+      ${If} $DeleteStudyDb == "1"
+        ${NSD_Check} $UnDbCheckbox
+      ${EndIf}
+
+      ${NSD_CreateLabel} 0 82u 100% 24u "Warning: Checking this option permanently deletes your local study.db file."
+      Pop $UnDbWarnLabel
+
+      nsDialogs::Show
+    FunctionEnd
+
+    Function un.DatabaseCleanupPageLeave
+      ${NSD_GetState} $UnDbCheckbox $0
+      ${If} $0 == ${BST_CHECKED}
+        StrCpy $DeleteStudyDb "1"
+      ${Else}
+        StrCpy $DeleteStudyDb "0"
+      ${EndIf}
+    FunctionEnd
+  !macroend
+
   !macro customUnInstall
     Delete "$INSTDIR\resources\db-location.txt"
     DeleteRegKey HKLM "Software\Pomo Pomo"
+    ${If} $DeleteStudyDb == "1"
+    ${AndIf} $unDbFolder != ""
+      ${ifNot} ${isUpdated}
+        Delete "$unDbFolder\study.db"
+        Delete "$unDbFolder\study.db.tmp"
+        Delete "$unDbFolder\study.db.pre-import.bak"
+        RMDir "$unDbFolder"
+      ${endif}
+    ${EndIf}
   !macroend
 !endif
