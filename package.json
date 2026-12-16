@@ -1,7 +1,7 @@
 {
   "name": "pomo-pomo",
   "version": "1.4.0",
-  "description": "Pomo Pomo — Minimal hippo desktop focus timer with Pomodoro, Unlimited Flow mode, local SQLite study tracking, and streak analytics.",
+  "description": "Minimal desktop focus timer with Pomodoro, unlimited mode, local SQLite tracking, and daily study streak charts.",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
