@@ -1,6 +1,50 @@
 let selectedDays = 14
 let currentSummary = null
 let chartBars = []
+let hoveredBarIndex = -1
+
+function hexToRgb(hex) {
+  const clean = String(hex || '').replace('#', '').trim()
+  if (clean.length === 3) {
+    return {
+      r: parseInt(clean[0] + clean[0], 16) || 56,
+      g: parseInt(clean[1] + clean[1], 16) || 189,
+      b: parseInt(clean[2] + clean[2], 16) || 248
+    }
+  }
+  if (clean.length === 6) {
+    return {
+      r: parseInt(clean.slice(0, 2), 16) || 56,
+      g: parseInt(clean.slice(2, 4), 16) || 189,
+      b: parseInt(clean.slice(4, 6), 16) || 248
+    }
+  }
+  return { r: 56, g: 189, b: 248 }
+}
+
+function rgba(rgb, alpha) {
+  return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`
+}
+
+function getUnlimColor(accentHex) {
+  const lower = String(accentHex || '').toLowerCase()
+  if (lower === '#a855f7' || lower === '#8b5cf6' || lower === '#818cf8') {
+    return '#2dd4bf'
+  }
+  return '#818cf8'
+}
+
+function traceTopRoundedRect(ctx, x, y, w, h, radius) {
+  const r = Math.max(0, Math.min(radius, w / 2, h))
+  ctx.beginPath()
+  ctx.moveTo(x, y + h)
+  ctx.lineTo(x, y + r)
+  ctx.quadraticCurveTo(x, y, x + r, y)
+  ctx.lineTo(x + w - r, y)
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r)
+  ctx.lineTo(x + w, y + h)
+  ctx.closePath()
+}
 
 function formatHuman(totalSeconds) {
   const sec = Math.max(0, Math.floor(Number(totalSeconds) || 0))
@@ -108,6 +152,11 @@ function renderDailyChart(summary) {
   ctx.clearRect(0, 0, width, height)
 
   const accentColor = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#38bdf8'
+  const unlimColor = getUnlimColor(accentColor)
+  document.documentElement.style.setProperty('--unlim-bar', unlimColor)
+  const pomoRgb = hexToRgb(accentColor)
+  const unlimRgb = hexToRgb(unlimColor)
+
   const series = summary.dailySeries || []
   const goalMinutes = Number(summary.dailyGoalMinutes) || 120
   const maxDataMinutes = series.reduce((mx, d) => Math.max(mx, d.total_seconds / 60), 0)
@@ -169,34 +218,102 @@ function renderDailyChart(summary) {
     const pomoH = (pomoMin / maxMinutes) * plotH
     const unlimH = (unlimMin / maxMinutes) * plotH
     const baseY = padTop + plotH
+    const isToday = idx === count - 1
+    const isHovered = idx === hoveredBarIndex
+    const barRadius = Math.min(6, barW * 0.36)
 
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.025)'
-    ctx.fillRect(x, padTop, barW, plotH)
+    // Soft rounded track pillar
+    ctx.save()
+    traceTopRoundedRect(ctx, x, padTop, barW, plotH, barRadius)
+    ctx.fillStyle = isHovered ? 'rgba(255, 255, 255, 0.045)' : 'rgba(255, 255, 255, 0.02)'
+    ctx.fill()
+    ctx.restore()
 
-    if (pomoH > 0) {
-      ctx.fillStyle = '#fb923c'
-      ctx.fillRect(x, baseY - pomoH, barW, pomoH)
-    }
+    if (totalH > 0.5) {
+      const renderH = Math.max(4, totalH)
+      const topY = baseY - renderH
+      const topRgb = unlimH > 0 ? unlimRgb : pomoRgb
 
-    if (unlimH > 0) {
-      ctx.fillStyle = accentColor
-      ctx.fillRect(x, baseY - pomoH - unlimH, barW, unlimH)
-    }
+      // Soft outer glow on today or hovered bar
+      if (isHovered || isToday) {
+        ctx.save()
+        traceTopRoundedRect(ctx, x, topY, barW, renderH, barRadius)
+        ctx.shadowColor = rgba(topRgb, isHovered ? 0.38 : 0.24)
+        ctx.shadowBlur = isHovered ? 12 : 8
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.01)'
+        ctx.fill()
+        ctx.restore()
+      }
 
-    if (idx === count - 1) {
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)'
+      // Unified top-rounded bar silhouette with frosted gradient & subtle texture
+      ctx.save()
+      traceTopRoundedRect(ctx, x, topY, barW, renderH, barRadius)
+      ctx.clip()
+
+      if (pomoH > 0) {
+        const pomoDrawH = unlimH > 0 ? pomoH : renderH
+        const pomoTop = baseY - pomoDrawH
+        const grad = ctx.createLinearGradient(0, pomoTop, 0, baseY)
+        grad.addColorStop(0, rgba(pomoRgb, isHovered ? 0.92 : 0.78))
+        grad.addColorStop(0.55, rgba(pomoRgb, isHovered ? 0.62 : 0.50))
+        grad.addColorStop(1, rgba(pomoRgb, 0.20))
+        ctx.fillStyle = grad
+        ctx.fillRect(x, pomoTop, barW, pomoDrawH)
+      }
+
+      if (unlimH > 0) {
+        const unlimTop = topY
+        const unlimDrawH = Math.max(2, renderH - pomoH)
+        const grad = ctx.createLinearGradient(0, unlimTop, 0, unlimTop + unlimDrawH)
+        grad.addColorStop(0, rgba(unlimRgb, isHovered ? 0.92 : 0.80))
+        grad.addColorStop(1, rgba(unlimRgb, 0.30))
+        ctx.fillStyle = grad
+        ctx.fillRect(x, unlimTop, barW, unlimDrawH)
+
+        if (pomoH > 0) {
+          ctx.fillStyle = 'rgba(13, 17, 24, 0.45)'
+          ctx.fillRect(x, unlimTop + unlimDrawH - 1, barW, 1.5)
+        }
+      }
+
+      // Subtle frosted diagonal micro-texture
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)'
       ctx.lineWidth = 1
-      ctx.strokeRect(x - 0.5, baseY - Math.max(totalH, 2), barW + 1, Math.max(totalH, 2))
+      ctx.beginPath()
+      for (let ty = topY - barW; ty < baseY + barW; ty += 6) {
+        ctx.moveTo(x - 2, ty)
+        ctx.lineTo(x + barW + 2, ty - barW)
+      }
+      ctx.stroke()
+
+      // Soft inner top sheen
+      const sheenGrad = ctx.createLinearGradient(0, topY, 0, topY + Math.min(10, renderH))
+      sheenGrad.addColorStop(0, 'rgba(255, 255, 255, 0.28)')
+      sheenGrad.addColorStop(1, 'rgba(255, 255, 255, 0)')
+      ctx.fillStyle = sheenGrad
+      ctx.fillRect(x, topY, barW, Math.min(10, renderH))
+      ctx.restore()
+
+      // Crisp translucent border around the smooth bar silhouette
+      ctx.save()
+      traceTopRoundedRect(ctx, x + 0.5, topY + 0.5, Math.max(1, barW - 1), Math.max(1, renderH - 0.5), barRadius)
+      ctx.strokeStyle = rgba(topRgb, isHovered ? 0.82 : isToday ? 0.65 : 0.36)
+      ctx.lineWidth = isHovered || isToday ? 1.15 : 0.85
+      ctx.stroke()
+      ctx.restore()
     }
 
-    if (idx % labelEvery === 0 || idx === count - 1) {
-      ctx.fillStyle = idx === count - 1 ? '#fbbf24' : '#94a3b8'
+    if (idx % labelEvery === 0 || isToday) {
+      ctx.save()
+      ctx.font = isToday ? '700 11px "Plus Jakarta Sans", "Segoe UI", sans-serif' : '500 11px "Plus Jakarta Sans", "Segoe UI", sans-serif'
+      ctx.fillStyle = isToday ? accentColor : '#94a3b8'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'top'
       ctx.fillText(shortDateLabel(day.date), x + barW / 2, baseY + 6)
+      ctx.restore()
     }
 
-    chartBars.push({ x: padLeft + idx * slotW, w: slotW, day })
+    chartBars.push({ idx, x: padLeft + idx * slotW, w: slotW, day })
   })
 }
 
@@ -294,8 +411,17 @@ chartCanvas.addEventListener('mousemove', (e) => {
   const mx = e.clientX - rect.left
   const hit = chartBars.find((b) => mx >= b.x && mx <= b.x + b.w)
   if (!hit) {
+    if (hoveredBarIndex !== -1) {
+      hoveredBarIndex = -1
+      if (currentSummary) renderDailyChart(currentSummary)
+    }
     tooltip.hidden = true
     return
+  }
+
+  if (hoveredBarIndex !== hit.idx) {
+    hoveredBarIndex = hit.idx
+    if (currentSummary) renderDailyChart(currentSummary)
   }
 
   const d = hit.day
@@ -313,6 +439,10 @@ chartCanvas.addEventListener('mousemove', (e) => {
 })
 
 chartCanvas.addEventListener('mouseleave', () => {
+  if (hoveredBarIndex !== -1) {
+    hoveredBarIndex = -1
+    if (currentSummary) renderDailyChart(currentSummary)
+  }
   tooltip.hidden = true
 })
 
