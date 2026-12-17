@@ -28,10 +28,28 @@ function rgba(rgb, alpha) {
 
 function getUnlimColor(accentHex) {
   const lower = String(accentHex || '').toLowerCase()
-  if (lower === '#a855f7' || lower === '#8b5cf6' || lower === '#818cf8') {
-    return '#2dd4bf'
+  if (lower === '#22c55e' || lower === '#14b8a6' || lower === '#2dd4bf') {
+    return '#38bdf8'
   }
-  return '#818cf8'
+  return '#2dd4bf'
+}
+
+const HEATMAP_CELL = 19
+const HEATMAP_GAP = 4
+
+function getDesiredHeatmapWeeks() {
+  const scroll = document.querySelector('.heatmap-scroll')
+  let innerWidth = 0
+  if (scroll && scroll.clientWidth > 0) {
+    innerWidth = scroll.clientWidth - 24
+  } else {
+    const wrap = document.querySelector('.pages-wrap')
+    if (wrap && wrap.clientWidth > 0) {
+      innerWidth = wrap.clientWidth - 56
+    }
+  }
+  if (innerWidth <= 0) return 26
+  return Math.max(14, Math.min(104, Math.floor((innerWidth + HEATMAP_GAP) / (HEATMAP_CELL + HEATMAP_GAP))))
 }
 
 function traceTopRoundedRect(ctx, x, y, w, h, radius) {
@@ -320,9 +338,19 @@ function renderDailyChart(summary) {
 function renderHeatmap(summary) {
   const grid = document.getElementById('heatmap_grid')
   const info = document.getElementById('heatmap_info')
+  const titleEl = document.getElementById('heatmap_title')
   grid.innerHTML = ''
 
-  const series = summary.heatmapSeries || []
+  const weeks = getDesiredHeatmapWeeks()
+  const targetDays = weeks * 7
+  const fullSeries = summary.heatmapSeries || []
+  const series = fullSeries.length > targetDays ? fullSeries.slice(fullSeries.length - targetDays) : fullSeries
+  const displayWeeks = Math.max(1, Math.round(series.length / 7))
+
+  if (titleEl) {
+    titleEl.textContent = `Study Streak Heatmap (${displayWeeks} Weeks)`
+  }
+
   const goalSec = Math.max(60, (summary.dailyGoalMinutes || 120) * 60)
   const todayDate = summary.today?.date
 
@@ -376,12 +404,31 @@ function renderAll(summary) {
 
 async function refreshSummary() {
   try {
-    const summary = await window.pomotroAPI.getSummary(selectedDays)
+    const weeks = getDesiredHeatmapWeeks()
+    const summary = await window.pomotroAPI.getSummary(selectedDays, weeks * 7)
     renderAll(summary)
   } catch (err) {
     console.error('Failed to load study summary:', err)
   }
 }
+
+let resizeRefreshTimer = null
+function handleWindowResize() {
+  if (!currentSummary) return
+  renderDailyChart(currentSummary)
+  const desiredDays = getDesiredHeatmapWeeks() * 7
+  const loadedDays = (currentSummary.heatmapSeries || []).length
+  if (desiredDays > loadedDays) {
+    if (resizeRefreshTimer) clearTimeout(resizeRefreshTimer)
+    resizeRefreshTimer = setTimeout(() => {
+      refreshSummary()
+    }, 80)
+  } else {
+    renderHeatmap(currentSummary)
+  }
+}
+
+window.addEventListener('resize', handleWindowResize)
 
 // Page-by-page navigation
 document.querySelectorAll('.nav-tab').forEach((tab) => {
@@ -397,6 +444,8 @@ document.querySelectorAll('.nav-tab').forEach((tab) => {
     })
     if (target === 'overview' && currentSummary) {
       requestAnimationFrame(() => renderDailyChart(currentSummary))
+    } else if (target === 'streak' && currentSummary) {
+      requestAnimationFrame(() => handleWindowResize())
     }
   })
 })
@@ -564,10 +613,6 @@ document.getElementById('reset_pos_btn').addEventListener('click', () => {
   showStatus('Floating timer snapped back to bottom-right.')
 })
 
-window.addEventListener('resize', () => {
-  if (currentSummary) renderDailyChart(currentSummary)
-})
-
 window.pomotroAPI.onStudyDataUpdated((payload) => {
   if (payload && payload.appearance) {
     applyAppearance(payload.appearance)
@@ -583,6 +628,7 @@ function updateMaxIcon(isMax) {
   const btn = document.getElementById('win_max_btn')
   if (icon) icon.innerHTML = isMax ? RESTORE_SVG : MAXIMIZE_SVG
   if (btn) btn.title = isMax ? 'Restore' : 'Maximize'
+  requestAnimationFrame(handleWindowResize)
 }
 
 document.getElementById('win_min_btn').addEventListener('click', () => window.pomotroAPI.minimizeStats())

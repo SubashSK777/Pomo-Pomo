@@ -4,7 +4,7 @@ contextBridge.exposeInMainWorld('pomotroAPI', {
   recordProgress: (payload) => ipcRenderer.invoke('study:record-progress', payload),
   flushSync: (payload) => ipcRenderer.sendSync('study:flush-sync', payload),
   getTodayStats: () => ipcRenderer.invoke('study:get-today'),
-  getSummary: (days) => ipcRenderer.invoke('study:get-summary', days),
+  getSummary: (days, heatmapDays) => ipcRenderer.invoke('study:get-summary', { days, heatmapDays }),
   setSetting: (key, value) => ipcRenderer.invoke('study:set-setting', { key, value }),
   getSetting: (key, fallback) => ipcRenderer.invoke('study:get-setting', { key, fallback }),
   toggleStatsWindow: () => ipcRenderer.invoke('ui:toggle-stats'),

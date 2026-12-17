@@ -278,8 +278,11 @@ function registerIpc() {
     }
   })
 
-  ipcMain.handle('study:get-summary', (_event, days) => {
-    return studyDb.getSummary(days)
+  ipcMain.handle('study:get-summary', (_event, payload) => {
+    if (payload && typeof payload === 'object') {
+      return studyDb.getSummary(payload.days, payload.heatmapDays)
+    }
+    return studyDb.getSummary(payload)
   })
 
   ipcMain.handle('study:set-setting', (_event, { key, value }) => {

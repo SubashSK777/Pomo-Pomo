@@ -297,7 +297,7 @@ html, body {
   background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 42%, #0d1118));
 }
 .swatch-unlim {
-  background: linear-gradient(180deg, var(--unlim-bar, #818cf8), color-mix(in srgb, var(--unlim-bar, #818cf8) 42%, #0d1118));
+  background: linear-gradient(180deg, var(--unlim-bar, #2dd4bf), color-mix(in srgb, var(--unlim-bar, #2dd4bf) 42%, #0d1118));
 }
 .swatch-goal {
   width: 12px;
@@ -384,14 +384,15 @@ html, body {
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 8px;
   overflow: hidden;
+  display: flex;
+  justify-content: center;
 }
 
 .heatmap-grid {
   display: grid;
-  width: 100%;
-  grid-template-rows: repeat(7, 16px);
+  grid-template-rows: repeat(7, 19px);
   grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-columns: 19px;
   gap: 4px;
 }
 
@@ -479,9 +480,9 @@ th.num, td.num {
 }
 
 .mode-pill.unlimited {
-  background: color-mix(in srgb, var(--unlim-bar, #818cf8) 18%, transparent);
+  background: color-mix(in srgb, var(--unlim-bar, #2dd4bf) 18%, transparent);
   color: #e2e8f0;
-  border: 1px solid color-mix(in srgb, var(--unlim-bar, #818cf8) 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--unlim-bar, #2dd4bf) 35%, transparent);
 }
 
 .empty-row {

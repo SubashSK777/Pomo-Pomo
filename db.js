@@ -243,8 +243,9 @@ class StudyDB {
     return { currentStreak, longestStreak }
   }
 
-  getSummary(days = 14) {
+  getSummary(days = 14, heatmapDays = 182) {
     const windowDays = Math.max(7, Math.min(90, Number(days) || 14))
+    const cleanHeatmapDays = Math.max(84, Math.min(735, Number(heatmapDays) || 182))
     const today = formatLocalDate(new Date())
     const allRows = this._queryAll('SELECT * FROM daily_study ORDER BY date ASC')
     const byDate = new Map(allRows.map((r) => [r.date, r]))
@@ -275,10 +276,8 @@ class StudyDB {
       })
     }
 
-    // 26 weeks (182 days) heatmap ending today
-    const heatmapDays = 182
     const heatmapSeries = []
-    for (let i = heatmapDays - 1; i >= 0; i--) {
+    for (let i = cleanHeatmapDays - 1; i >= 0; i--) {
       const d = addDays(today, -i)
       const r = byDate.get(d)
       heatmapSeries.push({
