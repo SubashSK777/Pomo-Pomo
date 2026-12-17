@@ -3,35 +3,21 @@ let currentSummary = null
 let chartBars = []
 let hoveredBarIndex = -1
 
-function hexToRgb(hex) {
-  const clean = String(hex || '').replace('#', '').trim()
-  if (clean.length === 3) {
-    return {
-      r: parseInt(clean[0] + clean[0], 16) || 56,
-      g: parseInt(clean[1] + clean[1], 16) || 189,
-      b: parseInt(clean[2] + clean[2], 16) || 248
-    }
-  }
-  if (clean.length === 6) {
-    return {
-      r: parseInt(clean.slice(0, 2), 16) || 56,
-      g: parseInt(clean.slice(2, 4), 16) || 189,
-      b: parseInt(clean.slice(4, 6), 16) || 248
-    }
-  }
-  return { r: 56, g: 189, b: 248 }
-}
-
 function rgba(rgb, alpha) {
   return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`
 }
 
-function getUnlimColor(accentHex) {
-  const lower = String(accentHex || '').toLowerCase()
-  if (lower === '#22c55e' || lower === '#14b8a6' || lower === '#2dd4bf') {
-    return '#38bdf8'
+const BAR_PALETTE = {
+  pomo: {
+    top: { r: 251, g: 113, b: 133 },     // Coral-Rose
+    bottom: { r: 190, g: 18, b: 60 },    // Deep Crimson
+    border: { r: 253, g: 164, b: 175 }   // Crisp Rose Border
+  },
+  unlim: {
+    top: { r: 251, g: 191, b: 36 },      // Warm Gold
+    bottom: { r: 217, g: 119, b: 6 },    // Deep Amber
+    border: { r: 253, g: 224, b: 71 }    // Crisp Gold Border
   }
-  return '#2dd4bf'
 }
 
 const HEATMAP_CELL = 19
@@ -170,11 +156,6 @@ function renderDailyChart(summary) {
   ctx.clearRect(0, 0, width, height)
 
   const accentColor = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#38bdf8'
-  const unlimColor = getUnlimColor(accentColor)
-  document.documentElement.style.setProperty('--unlim-bar', unlimColor)
-  const pomoRgb = hexToRgb(accentColor)
-  const unlimRgb = hexToRgb(unlimColor)
-
   const series = summary.dailySeries || []
   const goalMinutes = Number(summary.dailyGoalMinutes) || 120
   const maxDataMinutes = series.reduce((mx, d) => Math.max(mx, d.total_seconds / 60), 0)
@@ -250,48 +231,36 @@ function renderDailyChart(summary) {
     if (totalH > 0.5) {
       const renderH = Math.max(4, totalH)
       const topY = baseY - renderH
-      const topRgb = unlimH > 0 ? unlimRgb : pomoRgb
-
-      // Soft outer glow on today or hovered bar
-      if (isHovered || isToday) {
-        ctx.save()
-        traceTopRoundedRect(ctx, x, topY, barW, renderH, barRadius)
-        ctx.shadowColor = rgba(topRgb, isHovered ? 0.38 : 0.24)
-        ctx.shadowBlur = isHovered ? 12 : 8
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.01)'
-        ctx.fill()
-        ctx.restore()
-      }
+      const hasPomo = pomoH > 0
+      const hasUnlim = unlimH > 0
+      const bothStacked = hasPomo && hasUnlim
+      const pomoDrawH = bothStacked
+        ? Math.max(3, Math.min(renderH - 3, pomoH))
+        : (hasPomo ? renderH : 0)
+      const unlimDrawH = bothStacked
+        ? Math.max(3, renderH - pomoDrawH)
+        : (hasUnlim ? renderH : 0)
+      const splitY = baseY - pomoDrawH
 
       // Unified top-rounded bar silhouette with frosted gradient & subtle texture
       ctx.save()
       traceTopRoundedRect(ctx, x, topY, barW, renderH, barRadius)
       ctx.clip()
 
-      if (pomoH > 0) {
-        const pomoDrawH = unlimH > 0 ? pomoH : renderH
-        const pomoTop = baseY - pomoDrawH
-        const grad = ctx.createLinearGradient(0, pomoTop, 0, baseY)
-        grad.addColorStop(0, rgba(pomoRgb, isHovered ? 0.92 : 0.78))
-        grad.addColorStop(0.55, rgba(pomoRgb, isHovered ? 0.62 : 0.50))
-        grad.addColorStop(1, rgba(pomoRgb, 0.20))
-        ctx.fillStyle = grad
-        ctx.fillRect(x, pomoTop, barW, pomoDrawH)
+      if (hasPomo) {
+        const pGrad = ctx.createLinearGradient(0, splitY, 0, baseY)
+        pGrad.addColorStop(0, rgba(BAR_PALETTE.pomo.top, isHovered ? 0.94 : 0.82))
+        pGrad.addColorStop(1, rgba(BAR_PALETTE.pomo.bottom, isHovered ? 0.72 : 0.52))
+        ctx.fillStyle = pGrad
+        ctx.fillRect(x, splitY, barW, pomoDrawH)
       }
 
-      if (unlimH > 0) {
-        const unlimTop = topY
-        const unlimDrawH = Math.max(2, renderH - pomoH)
-        const grad = ctx.createLinearGradient(0, unlimTop, 0, unlimTop + unlimDrawH)
-        grad.addColorStop(0, rgba(unlimRgb, isHovered ? 0.92 : 0.80))
-        grad.addColorStop(1, rgba(unlimRgb, 0.30))
-        ctx.fillStyle = grad
-        ctx.fillRect(x, unlimTop, barW, unlimDrawH)
-
-        if (pomoH > 0) {
-          ctx.fillStyle = 'rgba(13, 17, 24, 0.45)'
-          ctx.fillRect(x, unlimTop + unlimDrawH - 1, barW, 1.5)
-        }
+      if (hasUnlim) {
+        const uGrad = ctx.createLinearGradient(0, topY, 0, topY + unlimDrawH)
+        uGrad.addColorStop(0, rgba(BAR_PALETTE.unlim.top, isHovered ? 0.94 : 0.84))
+        uGrad.addColorStop(1, rgba(BAR_PALETTE.unlim.bottom, isHovered ? 0.74 : 0.54))
+        ctx.fillStyle = uGrad
+        ctx.fillRect(x, topY, barW, unlimDrawH)
       }
 
       // Subtle frosted diagonal micro-texture
@@ -305,26 +274,49 @@ function renderDailyChart(summary) {
       ctx.stroke()
 
       // Soft inner top sheen
-      const sheenGrad = ctx.createLinearGradient(0, topY, 0, topY + Math.min(10, renderH))
-      sheenGrad.addColorStop(0, 'rgba(255, 255, 255, 0.28)')
+      const sheenGrad = ctx.createLinearGradient(0, topY, 0, topY + Math.min(8, renderH))
+      sheenGrad.addColorStop(0, 'rgba(255, 255, 255, 0.24)')
       sheenGrad.addColorStop(1, 'rgba(255, 255, 255, 0)')
       ctx.fillStyle = sheenGrad
-      ctx.fillRect(x, topY, barW, Math.min(10, renderH))
+      ctx.fillRect(x, topY, barW, Math.min(8, renderH))
       ctx.restore()
 
-      // Crisp translucent border around the smooth bar silhouette
-      ctx.save()
-      traceTopRoundedRect(ctx, x + 0.5, topY + 0.5, Math.max(1, barW - 1), Math.max(1, renderH - 0.5), barRadius)
-      ctx.strokeStyle = rgba(topRgb, isHovered ? 0.82 : isToday ? 0.65 : 0.36)
-      ctx.lineWidth = isHovered || isToday ? 1.15 : 0.85
-      ctx.stroke()
-      ctx.restore()
+      // Clean separator gap when stacked
+      if (bothStacked) {
+        ctx.fillStyle = '#141a25'
+        ctx.fillRect(x, splitY - 1, barW, 2)
+      }
+
+      // Draw TWO separate borders matching each color on hover
+      if (isHovered) {
+        ctx.save()
+        ctx.lineWidth = 1.4
+        if (bothStacked) {
+          // Bottom Pomodoro segment gets its own border
+          ctx.strokeStyle = rgba(BAR_PALETTE.pomo.border, 0.95)
+          ctx.strokeRect(x + 0.7, splitY + 1.2, Math.max(1, barW - 1.4), Math.max(1, pomoDrawH - 1.9))
+
+          // Top Unlimited segment gets its own top-rounded border
+          traceTopRoundedRect(ctx, x + 0.7, topY + 0.7, Math.max(1, barW - 1.4), Math.max(1, unlimDrawH - 1.9), Math.max(1, barRadius - 0.5))
+          ctx.strokeStyle = rgba(BAR_PALETTE.unlim.border, 0.95)
+          ctx.stroke()
+        } else if (hasPomo) {
+          traceTopRoundedRect(ctx, x + 0.7, topY + 0.7, Math.max(1, barW - 1.4), Math.max(1, renderH - 1.4), Math.max(1, barRadius - 0.5))
+          ctx.strokeStyle = rgba(BAR_PALETTE.pomo.border, 0.95)
+          ctx.stroke()
+        } else if (hasUnlim) {
+          traceTopRoundedRect(ctx, x + 0.7, topY + 0.7, Math.max(1, barW - 1.4), Math.max(1, renderH - 1.4), Math.max(1, barRadius - 0.5))
+          ctx.strokeStyle = rgba(BAR_PALETTE.unlim.border, 0.95)
+          ctx.stroke()
+        }
+        ctx.restore()
+      }
     }
 
     if (idx % labelEvery === 0 || isToday) {
       ctx.save()
       ctx.font = isToday ? '700 11px "Plus Jakarta Sans", "Segoe UI", sans-serif' : '500 11px "Plus Jakarta Sans", "Segoe UI", sans-serif'
-      ctx.fillStyle = isToday ? accentColor : '#94a3b8'
+      ctx.fillStyle = isToday ? '#f8fafc' : '#94a3b8'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'top'
       ctx.fillText(shortDateLabel(day.date), x + barW / 2, baseY + 6)
