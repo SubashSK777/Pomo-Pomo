@@ -7,17 +7,122 @@ function rgba(rgb, alpha) {
   return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`
 }
 
-const BAR_PALETTE = {
-  pomo: {
-    top: { r: 251, g: 113, b: 133 },     // Coral-Rose
-    bottom: { r: 190, g: 18, b: 60 },    // Deep Crimson
-    border: { r: 253, g: 164, b: 175 }   // Crisp Rose Border
+const THEME_BAR_PAIRS = {
+  '#38bdf8': {
+    pomo: { top: '#38bdf8', bot: '#0369a1', border: '#7dd3fc' },
+    unlim: { top: '#fb7185', bot: '#be123c', border: '#fda4af' }
   },
-  unlim: {
-    top: { r: 251, g: 191, b: 36 },      // Warm Gold
-    bottom: { r: 217, g: 119, b: 6 },    // Deep Amber
-    border: { r: 253, g: 224, b: 71 }    // Crisp Gold Border
+  '#f43f5e': {
+    pomo: { top: '#fb7185', bot: '#be123c', border: '#fda4af' },
+    unlim: { top: '#f1f5f9', bot: '#64748b', border: '#ffffff' }
+  },
+  '#a855f7': {
+    pomo: { top: '#c084fc', bot: '#7e22ce', border: '#e9d5ff' },
+    unlim: { top: '#34d399', bot: '#047857', border: '#6ee7b7' }
+  },
+  '#22c55e': {
+    pomo: { top: '#4ade80', bot: '#15803d', border: '#86efac' },
+    unlim: { top: '#fb7185', bot: '#be123c', border: '#fda4af' }
+  },
+  '#f59e0b': {
+    pomo: { top: '#fbbf24', bot: '#b45309', border: '#fde68a' },
+    unlim: { top: '#2dd4bf', bot: '#0f766e', border: '#99f6e4' }
   }
+}
+
+function hexToRgb(hex) {
+  const clean = String(hex || '').replace('#', '').trim()
+  if (clean.length === 3) {
+    return {
+      r: parseInt(clean[0] + clean[0], 16) || 56,
+      g: parseInt(clean[1] + clean[1], 16) || 189,
+      b: parseInt(clean[2] + clean[2], 16) || 248
+    }
+  }
+  if (clean.length === 6) {
+    return {
+      r: parseInt(clean.slice(0, 2), 16) || 56,
+      g: parseInt(clean.slice(2, 4), 16) || 189,
+      b: parseInt(clean.slice(4, 6), 16) || 248
+    }
+  }
+  return { r: 56, g: 189, b: 248 }
+}
+
+function mixRgb(a, b, t) {
+  return {
+    r: Math.round(a.r + (b.r - a.r) * t),
+    g: Math.round(a.g + (b.g - a.g) * t),
+    b: Math.round(a.b + (b.b - a.b) * t)
+  }
+}
+
+function rgbToHex(c) {
+  const h = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0')
+  return `#${h(c.r)}${h(c.g)}${h(c.b)}`
+}
+
+function getBarPalette(accentHex) {
+  const key = String(accentHex || '#38bdf8').trim().toLowerCase()
+  const preset = THEME_BAR_PAIRS[key]
+  if (preset) {
+    return {
+      pomo: {
+        topHex: preset.pomo.top,
+        botHex: preset.pomo.bot,
+        borderHex: preset.pomo.border,
+        top: hexToRgb(preset.pomo.top),
+        bottom: hexToRgb(preset.pomo.bot),
+        border: hexToRgb(preset.pomo.border)
+      },
+      unlim: {
+        topHex: preset.unlim.top,
+        botHex: preset.unlim.bot,
+        borderHex: preset.unlim.border,
+        top: hexToRgb(preset.unlim.top),
+        bottom: hexToRgb(preset.unlim.bot),
+        border: hexToRgb(preset.unlim.border)
+      }
+    }
+  }
+
+  const base = hexToRgb(key)
+  const dark = { r: 15, g: 23, b: 42 }
+  const white = { r: 248, g: 250, b: 252 }
+  const pomoBot = mixRgb(base, dark, 0.48)
+  const pomoBorder = mixRgb(base, white, 0.42)
+  const isWarm = base.r > base.b + 40
+  const unlimDef = isWarm ? THEME_BAR_PAIRS['#f59e0b'].unlim : THEME_BAR_PAIRS['#38bdf8'].unlim
+  return {
+    pomo: {
+      topHex: key,
+      botHex: rgbToHex(pomoBot),
+      borderHex: rgbToHex(pomoBorder),
+      top: base,
+      bottom: pomoBot,
+      border: pomoBorder
+    },
+    unlim: {
+      topHex: unlimDef.top,
+      botHex: unlimDef.bot,
+      borderHex: unlimDef.border,
+      top: hexToRgb(unlimDef.top),
+      bottom: hexToRgb(unlimDef.bot),
+      border: hexToRgb(unlimDef.border)
+    }
+  }
+}
+
+function syncChartPaletteVars(accentHex) {
+  const palette = getBarPalette(accentHex)
+  const rootStyle = document.documentElement.style
+  rootStyle.setProperty('--pomo-bar-top', palette.pomo.topHex)
+  rootStyle.setProperty('--pomo-bar-bot', palette.pomo.botHex)
+  rootStyle.setProperty('--pomo-bar-border', palette.pomo.borderHex)
+  rootStyle.setProperty('--unlim-bar-top', palette.unlim.topHex)
+  rootStyle.setProperty('--unlim-bar-bot', palette.unlim.botHex)
+  rootStyle.setProperty('--unlim-bar-border', palette.unlim.borderHex)
+  return palette
 }
 
 const HEATMAP_CELL = 19
@@ -95,6 +200,7 @@ function applyAppearance(appearance) {
   document.documentElement.style.setProperty('--focus-neon', focusNeon)
   document.documentElement.style.setProperty('--break-neon', breakNeon)
   document.documentElement.style.setProperty('--accent', accent)
+  syncChartPaletteVars(accent)
 
   const focusPicker = document.getElementById('focus_color_picker')
   const breakPicker = document.getElementById('break_color_picker')
@@ -156,6 +262,7 @@ function renderDailyChart(summary) {
   ctx.clearRect(0, 0, width, height)
 
   const accentColor = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#38bdf8'
+  const palette = syncChartPaletteVars(accentColor)
   const series = summary.dailySeries || []
   const goalMinutes = Number(summary.dailyGoalMinutes) || 120
   const maxDataMinutes = series.reduce((mx, d) => Math.max(mx, d.total_seconds / 60), 0)
@@ -249,16 +356,16 @@ function renderDailyChart(summary) {
 
       if (hasPomo) {
         const pGrad = ctx.createLinearGradient(0, splitY, 0, baseY)
-        pGrad.addColorStop(0, rgba(BAR_PALETTE.pomo.top, isHovered ? 0.94 : 0.82))
-        pGrad.addColorStop(1, rgba(BAR_PALETTE.pomo.bottom, isHovered ? 0.72 : 0.52))
+        pGrad.addColorStop(0, rgba(palette.pomo.top, isHovered ? 0.94 : 0.82))
+        pGrad.addColorStop(1, rgba(palette.pomo.bottom, isHovered ? 0.74 : 0.54))
         ctx.fillStyle = pGrad
         ctx.fillRect(x, splitY, barW, pomoDrawH)
       }
 
       if (hasUnlim) {
         const uGrad = ctx.createLinearGradient(0, topY, 0, topY + unlimDrawH)
-        uGrad.addColorStop(0, rgba(BAR_PALETTE.unlim.top, isHovered ? 0.94 : 0.84))
-        uGrad.addColorStop(1, rgba(BAR_PALETTE.unlim.bottom, isHovered ? 0.74 : 0.54))
+        uGrad.addColorStop(0, rgba(palette.unlim.top, isHovered ? 0.94 : 0.84))
+        uGrad.addColorStop(1, rgba(palette.unlim.bottom, isHovered ? 0.74 : 0.54))
         ctx.fillStyle = uGrad
         ctx.fillRect(x, topY, barW, unlimDrawH)
       }
@@ -293,20 +400,20 @@ function renderDailyChart(summary) {
         ctx.lineWidth = 1.4
         if (bothStacked) {
           // Bottom Pomodoro segment gets its own border
-          ctx.strokeStyle = rgba(BAR_PALETTE.pomo.border, 0.95)
+          ctx.strokeStyle = rgba(palette.pomo.border, 0.95)
           ctx.strokeRect(x + 0.7, splitY + 1.2, Math.max(1, barW - 1.4), Math.max(1, pomoDrawH - 1.9))
 
           // Top Unlimited segment gets its own top-rounded border
           traceTopRoundedRect(ctx, x + 0.7, topY + 0.7, Math.max(1, barW - 1.4), Math.max(1, unlimDrawH - 1.9), Math.max(1, barRadius - 0.5))
-          ctx.strokeStyle = rgba(BAR_PALETTE.unlim.border, 0.95)
+          ctx.strokeStyle = rgba(palette.unlim.border, 0.95)
           ctx.stroke()
         } else if (hasPomo) {
           traceTopRoundedRect(ctx, x + 0.7, topY + 0.7, Math.max(1, barW - 1.4), Math.max(1, renderH - 1.4), Math.max(1, barRadius - 0.5))
-          ctx.strokeStyle = rgba(BAR_PALETTE.pomo.border, 0.95)
+          ctx.strokeStyle = rgba(palette.pomo.border, 0.95)
           ctx.stroke()
         } else if (hasUnlim) {
           traceTopRoundedRect(ctx, x + 0.7, topY + 0.7, Math.max(1, barW - 1.4), Math.max(1, renderH - 1.4), Math.max(1, barRadius - 0.5))
-          ctx.strokeStyle = rgba(BAR_PALETTE.unlim.border, 0.95)
+          ctx.strokeStyle = rgba(palette.unlim.border, 0.95)
           ctx.stroke()
         }
         ctx.restore()

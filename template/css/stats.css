@@ -294,10 +294,10 @@ html, body {
 }
 
 .swatch-pomo {
-  background: linear-gradient(180deg, #fb7185, #be123c);
+  background: linear-gradient(180deg, var(--pomo-bar-top, #38bdf8), var(--pomo-bar-bot, #0369a1));
 }
 .swatch-unlim {
-  background: linear-gradient(180deg, #fbbf24, #d97706);
+  background: linear-gradient(180deg, var(--unlim-bar-top, #fb7185), var(--unlim-bar-bot, #be123c));
 }
 .swatch-goal {
   width: 12px;
@@ -474,15 +474,15 @@ th.num, td.num {
 }
 
 .mode-pill.pomodoro {
-  background: rgba(244, 63, 94, 0.16);
-  color: #fda4af;
-  border: 1px solid rgba(244, 63, 94, 0.35);
+  background: color-mix(in srgb, var(--pomo-bar-top, #38bdf8) 18%, transparent);
+  color: var(--pomo-bar-border, #7dd3fc);
+  border: 1px solid color-mix(in srgb, var(--pomo-bar-top, #38bdf8) 38%, transparent);
 }
 
 .mode-pill.unlimited {
-  background: rgba(245, 158, 11, 0.16);
-  color: #fcd34d;
-  border: 1px solid rgba(245, 158, 11, 0.35);
+  background: color-mix(in srgb, var(--unlim-bar-top, #fb7185) 18%, transparent);
+  color: var(--unlim-bar-border, #fda4af);
+  border: 1px solid color-mix(in srgb, var(--unlim-bar-top, #fb7185) 38%, transparent);
 }
 
 .empty-row {
