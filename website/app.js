@@ -1,4 +1,4 @@
-// Subtle ambient faceted ruby triangles canvas background
+// Ambient 3D forward-drifting faceted ruby triangles canvas background
 (() => {
   const canvas = document.getElementById('bg_triangles')
   if (!canvas) return
@@ -11,22 +11,21 @@
   let smoothX = 0
   let smoothY = 0
 
-  const COUNT = 54
+  const COUNT = 110
   const triangles = []
 
-  function createTriangle(randomY = true) {
-    const depth = 0.35 + Math.random() * 0.95 // parallax/scale weight
+  function spawnTriangle(randomDepth = false) {
+    // Spread across normalized 3D frustum moving from far (z = 1.0) toward camera (z -> 0.08)
+    const angle = Math.random() * Math.PI * 2
+    const radius = 0.08 + Math.random() * 0.92
     return {
-      x: Math.random() * width,
-      y: randomY ? Math.random() * height : -24,
-      size: (5 + Math.random() * 7) * (0.65 + depth * 0.5),
-      vx: (Math.random() - 0.5) * 0.18 * depth,
-      vy: (0.14 + Math.random() * 0.24) * depth,
-      angle: Math.random() * Math.PI * 2,
-      spin: (Math.random() - 0.5) * 0.0045,
-      alpha: 0.10 + Math.random() * 0.22,
-      hueShift: Math.random(),
-      depth
+      rx: Math.cos(angle) * radius * (Math.random() * 1.15 + 0.35),
+      ry: Math.sin(angle) * radius * (Math.random() * 1.15 + 0.35),
+      z: randomDepth ? (0.12 + Math.random() * 0.88) : (0.90 + Math.random() * 0.14),
+      speed: 0.0024 + Math.random() * 0.0022,
+      baseSize: 6.5 + Math.random() * 6.5,
+      rot: Math.random() * Math.PI * 2,
+      spin: (Math.random() - 0.5) * 0.009
     }
   }
 
@@ -38,34 +37,32 @@
     canvas.height = Math.floor(height * dpr)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     if (triangles.length === 0) {
-      for (let i = 0; i < COUNT; i++) triangles.push(createTriangle(true))
+      for (let i = 0; i < COUNT; i++) triangles.push(spawnTriangle(true))
     }
   }
 
   window.addEventListener('resize', resize)
   window.addEventListener('mousemove', (e) => {
-    pointerX = (e.clientX / Math.max(1, width) - 0.5) * 26
-    pointerY = (e.clientY / Math.max(1, height) - 0.5) * 26
+    pointerX = (e.clientX / Math.max(1, width) - 0.5) * 44
+    pointerY = (e.clientY / Math.max(1, height) - 0.5) * 44
   })
 
-  function drawFacetedTriangle(t) {
-    const s = t.size
-    const px = t.x + smoothX * t.depth * 0.45
-    const py = t.y + smoothY * t.depth * 0.45
+  function drawFacetedTriangle(px, py, size, angle, alpha) {
+    if (alpha <= 0.01 || size <= 0.5) return
 
     ctx.save()
     ctx.translate(px, py)
-    ctx.rotate(t.angle)
+    ctx.rotate(angle)
 
-    const p0x = 0, p0y = -s
-    const p1x = s * 0.866, p1y = s * 0.5
-    const p2x = -s * 0.866, p2y = s * 0.5
+    const p0x = 0, p0y = -size
+    const p1x = size * 0.866, p1y = size * 0.5
+    const p2x = -size * 0.866, p2y = size * 0.5
 
     // Main translucent ruby gradient body
     const grad = ctx.createLinearGradient(p0x, p0y, p1x, p1y)
-    grad.addColorStop(0, `rgba(253, 164, 175, ${t.alpha * 1.15})`)
-    grad.addColorStop(0.55, `rgba(244, 63, 94, ${t.alpha * 0.72})`)
-    grad.addColorStop(1, `rgba(190, 18, 60, ${t.alpha * 0.30})`)
+    grad.addColorStop(0, `rgba(253, 164, 175, ${alpha * 1.15})`)
+    grad.addColorStop(0.55, `rgba(244, 63, 94, ${alpha * 0.78})`)
+    grad.addColorStop(1, `rgba(190, 18, 60, ${alpha * 0.34})`)
 
     ctx.beginPath()
     ctx.moveTo(p0x, p0y)
@@ -81,7 +78,7 @@
     ctx.lineTo(0, 0)
     ctx.lineTo(p2x, p2y)
     ctx.closePath()
-    ctx.fillStyle = `rgba(255, 228, 230, ${t.alpha * 0.32})`
+    ctx.fillStyle = `rgba(255, 228, 230, ${alpha * 0.34})`
     ctx.fill()
 
     // Crisp hairline edge
@@ -90,32 +87,49 @@
     ctx.lineTo(p1x, p1y)
     ctx.lineTo(p2x, p2y)
     ctx.closePath()
-    ctx.strokeStyle = `rgba(253, 164, 175, ${Math.min(0.45, t.alpha * 1.4)})`
-    ctx.lineWidth = 0.75
+    ctx.strokeStyle = `rgba(253, 164, 175, ${Math.min(0.52, alpha * 1.45)})`
+    ctx.lineWidth = 0.8
     ctx.stroke()
 
     ctx.restore()
   }
 
   function step() {
-    smoothX += (pointerX - smoothX) * 0.04
-    smoothY += (pointerY - smoothY) * 0.04
+    smoothX += (pointerX - smoothX) * 0.05
+    smoothY += (pointerY - smoothY) * 0.05
 
     ctx.clearRect(0, 0, width, height)
+    const cx = width * 0.5
+    const cy = height * 0.44
+    const spread = Math.max(width, height) * 0.55
+
     for (let i = 0; i < triangles.length; i++) {
       const t = triangles[i]
-      t.x += t.vx
-      t.y += t.vy
-      t.angle += t.spin
+      t.z -= t.speed
+      t.rot += t.spin
 
-      if (t.y > height + 28) {
-        t.y = -24
-        t.x = Math.random() * width
+      if (t.z <= 0.08) {
+        triangles[i] = spawnTriangle(false)
+        continue
       }
-      if (t.x < -28) t.x = width + 24
-      if (t.x > width + 28) t.x = -24
 
-      drawFacetedTriangle(t)
+      const proximity = 1 - t.z // 0 = far horizon, ~0.92 = foreground
+      const invZ = 1 / t.z
+      const px = cx + (t.rx * invZ * spread * 0.34) + smoothX * proximity
+      const py = cy + (t.ry * invZ * spread * 0.34) + smoothY * proximity
+
+      if (px < -40 || px > width + 40 || py < -40 || py > height + 40) {
+        triangles[i] = spawnTriangle(false)
+        continue
+      }
+
+      // Smooth fade-in from deep space and gentle scale expansion toward the viewer
+      const fadeIn = Math.min(1, Math.max(0, (1 - t.z) / 0.28))
+      const fadeNear = Math.min(1, Math.max(0, (t.z - 0.08) / 0.14))
+      const alpha = 0.32 * fadeIn * fadeNear * (0.45 + proximity * 0.75)
+      const size = t.baseSize * (0.28 + proximity * 0.95)
+
+      drawFacetedTriangle(px, py, size, t.rot, alpha)
     }
     requestAnimationFrame(step)
   }
