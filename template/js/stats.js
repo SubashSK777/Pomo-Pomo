@@ -10,7 +10,7 @@ function rgba(rgb, alpha) {
 const THEME_BAR_PAIRS = {
   '#38bdf8': {
     pomo: { top: '#38bdf8', bot: '#0369a1', border: '#7dd3fc' },
-    unlim: { top: '#fb7185', bot: '#be123c', border: '#fda4af' }
+    unlim: { top: '#f5f5f4', bot: '#78716c', border: '#ffffff' }
   },
   '#f43f5e': {
     pomo: { top: '#fb7185', bot: '#be123c', border: '#fda4af' },
@@ -18,15 +18,15 @@ const THEME_BAR_PAIRS = {
   },
   '#a855f7': {
     pomo: { top: '#c084fc', bot: '#7e22ce', border: '#e9d5ff' },
-    unlim: { top: '#34d399', bot: '#047857', border: '#6ee7b7' }
+    unlim: { top: '#f1f5f9', bot: '#64748b', border: '#ffffff' }
   },
   '#22c55e': {
     pomo: { top: '#4ade80', bot: '#15803d', border: '#86efac' },
-    unlim: { top: '#fb7185', bot: '#be123c', border: '#fda4af' }
+    unlim: { top: '#e2e8f0', bot: '#64748b', border: '#f8fafc' }
   },
   '#f59e0b': {
     pomo: { top: '#fbbf24', bot: '#b45309', border: '#fde68a' },
-    unlim: { top: '#2dd4bf', bot: '#0f766e', border: '#99f6e4' }
+    unlim: { top: '#cbd5e1', bot: '#475569', border: '#f1f5f9' }
   }
 }
 
@@ -91,8 +91,7 @@ function getBarPalette(accentHex) {
   const white = { r: 248, g: 250, b: 252 }
   const pomoBot = mixRgb(base, dark, 0.48)
   const pomoBorder = mixRgb(base, white, 0.42)
-  const isWarm = base.r > base.b + 40
-  const unlimDef = isWarm ? THEME_BAR_PAIRS['#f59e0b'].unlim : THEME_BAR_PAIRS['#38bdf8'].unlim
+  const unlimDef = THEME_BAR_PAIRS['#f43f5e'].unlim
   return {
     pomo: {
       topHex: key,

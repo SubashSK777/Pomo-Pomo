@@ -297,7 +297,7 @@ html, body {
   background: linear-gradient(180deg, var(--pomo-bar-top, #38bdf8), var(--pomo-bar-bot, #0369a1));
 }
 .swatch-unlim {
-  background: linear-gradient(180deg, var(--unlim-bar-top, #fb7185), var(--unlim-bar-bot, #be123c));
+  background: linear-gradient(180deg, var(--unlim-bar-top, #f5f5f4), var(--unlim-bar-bot, #78716c));
 }
 .swatch-goal {
   width: 12px;
@@ -480,9 +480,9 @@ th.num, td.num {
 }
 
 .mode-pill.unlimited {
-  background: color-mix(in srgb, var(--unlim-bar-top, #fb7185) 18%, transparent);
-  color: var(--unlim-bar-border, #fda4af);
-  border: 1px solid color-mix(in srgb, var(--unlim-bar-top, #fb7185) 38%, transparent);
+  background: color-mix(in srgb, var(--unlim-bar-top, #f1f5f9) 18%, transparent);
+  color: var(--unlim-bar-border, #ffffff);
+  border: 1px solid color-mix(in srgb, var(--unlim-bar-top, #f1f5f9) 38%, transparent);
 }
 
 .empty-row {
