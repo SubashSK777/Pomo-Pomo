@@ -1111,26 +1111,36 @@ th.num, td.num {
   flex-wrap: wrap;
 }
 
-/* Dark themed scrollbars matching app palette */
+/* Custom theme-matched scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0d111a;
+  background: rgba(8, 10, 16, 0.72);
+  border-radius: 99px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.26);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 52%, rgba(255, 255, 255, 0.16)),
+    color-mix(in srgb, var(--accent) 28%, rgba(148, 163, 184, 0.25))
+  );
   border-radius: 99px;
-  border: 2px solid #0d111a;
+  border: 2px solid #0b0e16;
+  transition: background 0.15s ease;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.46);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 82%, #ffffff),
+    var(--accent)
+  );
 }
 
 ::-webkit-scrollbar-corner {
-  background: #0d111a;
+  background: transparent;
 }

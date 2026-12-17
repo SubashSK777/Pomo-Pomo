@@ -1,3 +1,145 @@
+// Subtle ambient faceted ruby triangles canvas background
+(() => {
+  const canvas = document.getElementById('bg_triangles')
+  if (!canvas) return
+  const ctx = canvas.getContext('2d')
+  let width = 0
+  let height = 0
+  let dpr = 1
+  let pointerX = 0
+  let pointerY = 0
+  let smoothX = 0
+  let smoothY = 0
+
+  const COUNT = 54
+  const triangles = []
+
+  function createTriangle(randomY = true) {
+    const depth = 0.35 + Math.random() * 0.95 // parallax/scale weight
+    return {
+      x: Math.random() * width,
+      y: randomY ? Math.random() * height : -24,
+      size: (5 + Math.random() * 7) * (0.65 + depth * 0.5),
+      vx: (Math.random() - 0.5) * 0.18 * depth,
+      vy: (0.14 + Math.random() * 0.24) * depth,
+      angle: Math.random() * Math.PI * 2,
+      spin: (Math.random() - 0.5) * 0.0045,
+      alpha: 0.10 + Math.random() * 0.22,
+      hueShift: Math.random(),
+      depth
+    }
+  }
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2)
+    width = window.innerWidth
+    height = window.innerHeight
+    canvas.width = Math.floor(width * dpr)
+    canvas.height = Math.floor(height * dpr)
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    if (triangles.length === 0) {
+      for (let i = 0; i < COUNT; i++) triangles.push(createTriangle(true))
+    }
+  }
+
+  window.addEventListener('resize', resize)
+  window.addEventListener('mousemove', (e) => {
+    pointerX = (e.clientX / Math.max(1, width) - 0.5) * 26
+    pointerY = (e.clientY / Math.max(1, height) - 0.5) * 26
+  })
+
+  function drawFacetedTriangle(t) {
+    const s = t.size
+    const px = t.x + smoothX * t.depth * 0.45
+    const py = t.y + smoothY * t.depth * 0.45
+
+    ctx.save()
+    ctx.translate(px, py)
+    ctx.rotate(t.angle)
+
+    const p0x = 0, p0y = -s
+    const p1x = s * 0.866, p1y = s * 0.5
+    const p2x = -s * 0.866, p2y = s * 0.5
+
+    // Main translucent ruby gradient body
+    const grad = ctx.createLinearGradient(p0x, p0y, p1x, p1y)
+    grad.addColorStop(0, `rgba(253, 164, 175, ${t.alpha * 1.15})`)
+    grad.addColorStop(0.55, `rgba(244, 63, 94, ${t.alpha * 0.72})`)
+    grad.addColorStop(1, `rgba(190, 18, 60, ${t.alpha * 0.30})`)
+
+    ctx.beginPath()
+    ctx.moveTo(p0x, p0y)
+    ctx.lineTo(p1x, p1y)
+    ctx.lineTo(p2x, p2y)
+    ctx.closePath()
+    ctx.fillStyle = grad
+    ctx.fill()
+
+    // Left internal specular facet for smooth crystal texture
+    ctx.beginPath()
+    ctx.moveTo(p0x, p0y)
+    ctx.lineTo(0, 0)
+    ctx.lineTo(p2x, p2y)
+    ctx.closePath()
+    ctx.fillStyle = `rgba(255, 228, 230, ${t.alpha * 0.32})`
+    ctx.fill()
+
+    // Crisp hairline edge
+    ctx.beginPath()
+    ctx.moveTo(p0x, p0y)
+    ctx.lineTo(p1x, p1y)
+    ctx.lineTo(p2x, p2y)
+    ctx.closePath()
+    ctx.strokeStyle = `rgba(253, 164, 175, ${Math.min(0.45, t.alpha * 1.4)})`
+    ctx.lineWidth = 0.75
+    ctx.stroke()
+
+    ctx.restore()
+  }
+
+  function step() {
+    smoothX += (pointerX - smoothX) * 0.04
+    smoothY += (pointerY - smoothY) * 0.04
+
+    ctx.clearRect(0, 0, width, height)
+    for (let i = 0; i < triangles.length; i++) {
+      const t = triangles[i]
+      t.x += t.vx
+      t.y += t.vy
+      t.angle += t.spin
+
+      if (t.y > height + 28) {
+        t.y = -24
+        t.x = Math.random() * width
+      }
+      if (t.x < -28) t.x = width + 24
+      if (t.x > width + 28) t.x = -24
+
+      drawFacetedTriangle(t)
+    }
+    requestAnimationFrame(step)
+  }
+
+  resize()
+  requestAnimationFrame(step)
+})()
+
+// Live GitHub Star count in top nav bar
+;(async () => {
+  const countEl = document.getElementById('gh_star_count')
+  if (!countEl) return
+  try {
+    const res = await fetch('https://api.github.com/repos/SubashSK777/Pomo-Pomo')
+    if (!res.ok) return
+    const data = await res.json()
+    if (typeof data.stargazers_count === 'number') {
+      countEl.textContent = String(data.stargazers_count)
+      countEl.hidden = false
+    }
+  } catch {}
+})()
+
+// Interactive Capsule Timer Simulator
 const PLAY_SVG = `<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`
 const PAUSE_SVG = `<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>`
 const RING_CIRC = 94.25
@@ -107,9 +249,9 @@ renderDemo()
 
 // Focus Studio screenshot tabs
 const SHOTS = {
-  overview: { src: 'assets/preview-overview.png', alt: 'Pomo Pomo Focus Studio Overview' },
-  streak: { src: 'assets/preview-streak.png', alt: 'Pomo Pomo Streak Heatmap and Quick Sync' },
-  backup: { src: 'assets/preview-backup.png', alt: 'Pomo Pomo Google Drive Cloud Sync and Backup' }
+  overview: { src: 'assets/preview-overview.png', alt: 'Pomo Pomo Focus Studio — Daily Clarity' },
+  streak: { src: 'assets/preview-streak.png', alt: 'Pomo Pomo Focus Studio — Living Streaks' },
+  backup: { src: 'assets/preview-backup.png', alt: 'Pomo Pomo Focus Studio — Cloud Continuity' }
 }
 
 const shotImg = document.getElementById('studio_shot_img')
