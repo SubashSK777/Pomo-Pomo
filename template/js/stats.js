@@ -724,46 +724,40 @@ function formatDriveSyncTime(iso) {
 
 function renderDriveStatus(status) {
   if (!status) return
-  const badge = document.getElementById('gdrive_badge')
   const setupBox = document.getElementById('gdrive_setup_box')
   const connectedBox = document.getElementById('gdrive_connected_box')
+  const accountLabel = document.getElementById('gdrive_account_label')
   const sub = document.getElementById('gdrive_sub')
   const meta = document.getElementById('gdrive_sync_meta')
+  const autoWrap = document.getElementById('gdrive_autosync_wrap')
   const autoChk = document.getElementById('gdrive_autosync_chk')
-  const clientInput = document.getElementById('gdrive_client_id')
-
-  if (badge) {
-    badge.classList.toggle('connected', Boolean(status.connected && !status.syncing))
-    badge.classList.toggle('syncing', Boolean(status.syncing))
-    if (status.syncing) {
-      badge.textContent = 'Syncing...'
-    } else if (status.connected) {
-      badge.textContent = status.email ? `Connected · ${status.email}` : 'Connected'
-    } else {
-      badge.textContent = 'Disconnected'
-    }
-  }
+  const syncBtn = document.getElementById('gdrive_sync_now_btn')
 
   if (setupBox) setupBox.hidden = Boolean(status.connected)
   if (connectedBox) connectedBox.hidden = !status.connected
+  if (autoWrap) autoWrap.hidden = !status.connected
 
-  if (clientInput && status.clientIdMasked && !clientInput.value && !status.isBundledClient) {
-    clientInput.placeholder = `Saved Client ID (${status.clientIdMasked})`
+  if (accountLabel) {
+    accountLabel.textContent = status.email || 'Connected to Google Drive'
   }
-  if (status.isBundledClient && clientInput) {
-    clientInput.placeholder = 'Pre-configured Google OAuth Client ready — click Connect'
+
+  if (syncBtn) {
+    syncBtn.disabled = Boolean(status.syncing)
+    syncBtn.textContent = status.syncing ? 'Syncing...' : 'Sync'
   }
 
   if (sub) {
     if (status.lastSyncError) {
       sub.textContent = `Sync notice: ${status.lastSyncError}`
+    } else if (status.connected) {
+      sub.textContent = `Synced folder: My Drive / ${status.folderName || 'Pomo Pomo'} / ${status.fileName || 'study.db'}`
     } else {
-      sub.textContent = `Folder: My Drive / ${status.folderName || 'Pomo Pomo'} / ${status.fileName || 'study.db'}`
+      sub.textContent = 'Sync your local study.db with My Drive / Pomo Pomo after every session'
     }
   }
 
   if (meta) {
-    meta.textContent = formatDriveSyncTime(status.lastSyncAt)
+    meta.textContent = status.syncing ? 'Syncing with Google Drive...' : formatDriveSyncTime(status.lastSyncAt)
   }
   if (autoChk) {
     autoChk.checked = status.autoSync !== false
@@ -782,31 +776,24 @@ async function refreshDriveStatus() {
 
 document.getElementById('gdrive_connect_btn').addEventListener('click', async () => {
   const btn = document.getElementById('gdrive_connect_btn')
-  const clientId = document.getElementById('gdrive_client_id').value.trim()
-  const clientSecret = document.getElementById('gdrive_client_secret').value.trim()
   btn.disabled = true
-  btn.textContent = 'Waiting for browser...'
+  btn.textContent = 'Choose account in browser...'
   try {
-    const payload = clientId ? { clientId, clientSecret } : null
-    const status = await window.pomotroAPI.connectDrive(payload)
+    const status = await window.pomotroAPI.connectDrive(null)
     renderDriveStatus(status)
-    showStatus(`Connected to Google Drive${status.email ? ` as ${status.email}` : ''}.`)
+    showStatus(`Connected to Google Drive${status.email ? ` (${status.email})` : ''}.`)
   } catch (err) {
-    showStatus(`Google Drive connect failed: ${err.message}`, true)
+    showStatus(`${err.message}`, true)
   } finally {
     btn.disabled = false
-    btn.textContent = 'Connect Google Drive'
+    btn.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg> Connect to Google Drive`
   }
-})
-
-document.getElementById('gdrive_console_btn').addEventListener('click', () => {
-  window.pomotroAPI.openDriveConsole()
 })
 
 document.getElementById('gdrive_autosync_chk').addEventListener('change', async (e) => {
   const status = await window.pomotroAPI.setDriveAutoSync(Boolean(e.target.checked))
   renderDriveStatus(status)
-  showStatus(e.target.checked ? 'Google Drive auto-sync enabled.' : 'Google Drive auto-sync paused.')
+  showStatus(e.target.checked ? 'Auto-sync after every session enabled.' : 'Auto-sync paused.')
 })
 
 document.getElementById('gdrive_sync_now_btn').addEventListener('click', async () => {
@@ -817,7 +804,7 @@ document.getElementById('gdrive_sync_now_btn').addEventListener('click', async (
     if (res && res.skipped) {
       showStatus('Sync is already in progress.')
     } else {
-      showStatus('Uploaded study.db to My Drive / Pomo Pomo.')
+      showStatus('Synced study.db to Google Drive.')
     }
     await refreshDriveStatus()
   } catch (err) {
@@ -846,14 +833,10 @@ document.getElementById('gdrive_restore_btn').addEventListener('click', async ()
   }
 })
 
-document.getElementById('gdrive_open_btn').addEventListener('click', () => {
-  window.pomotroAPI.openDriveFolder()
-})
-
 document.getElementById('gdrive_disconnect_btn').addEventListener('click', async () => {
   const status = await window.pomotroAPI.disconnectDrive()
   renderDriveStatus(status)
-  showStatus('Disconnected from Google Drive (local study.db kept intact).')
+  showStatus('Disconnected from Google Drive. Your local study.db stays saved on this laptop.')
 })
 
 if (window.pomotroAPI.onDriveStatusUpdated) {

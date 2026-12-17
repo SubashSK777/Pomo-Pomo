@@ -222,9 +222,9 @@ class GoogleDriveSync {
   _getEffectiveCredentials() {
     const bundled = this._readBundledCredentials()
     return {
-      clientId: this.state.clientId || bundled.clientId || '',
-      clientSecret: this.state.clientSecret || bundled.clientSecret || '',
-      isBundled: !this.state.clientId && Boolean(bundled.clientId)
+      clientId: this.state.clientId || bundled.clientId || process.env.POMO_GDRIVE_CLIENT_ID || '',
+      clientSecret: this.state.clientSecret || bundled.clientSecret || process.env.POMO_GDRIVE_CLIENT_SECRET || '',
+      isBundled: Boolean(bundled.clientId || process.env.POMO_GDRIVE_CLIENT_ID)
     }
   }
 
@@ -288,7 +288,7 @@ class GoogleDriveSync {
 
     const { clientId, clientSecret } = this._getEffectiveCredentials()
     if (!clientId) {
-      throw new Error('Please paste your Google Cloud OAuth Desktop Client ID first.')
+      throw new Error('Google Drive OAuth credentials are not configured in gdrive-oauth.json yet.')
     }
 
     const codeVerifier = base64Url(crypto.randomBytes(32))
@@ -387,7 +387,7 @@ class GoogleDriveSync {
         authUrl.searchParams.set('response_type', 'code')
         authUrl.searchParams.set('scope', DRIVE_SCOPE)
         authUrl.searchParams.set('access_type', 'offline')
-        authUrl.searchParams.set('prompt', 'consent')
+        authUrl.searchParams.set('prompt', 'select_account consent')
         authUrl.searchParams.set('code_challenge', codeChallenge)
         authUrl.searchParams.set('code_challenge_method', 'S256')
         authUrl.searchParams.set('state', expectedState)

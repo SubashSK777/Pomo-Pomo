@@ -91,6 +91,7 @@ out
 .nuxt
 dist
 build/gdrive-oauth.json
+gdrive-oauth.json
 
 # Gatsby files
 .cache/

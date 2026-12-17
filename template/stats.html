@@ -239,37 +239,29 @@
           <div class="panel-header gdrive-header">
             <div>
               <h2>Google Drive Cloud Sync</h2>
-              <p class="panel-sub" id="gdrive_sub">Store &amp; sync your study.db directly with My Drive / Pomo Pomo</p>
+              <p class="panel-sub" id="gdrive_sub">Sync your local study.db with My Drive / Pomo Pomo after every session</p>
             </div>
-            <span class="gdrive-pill" id="gdrive_badge">Disconnected</span>
+            <label class="gdrive-toggle" id="gdrive_autosync_wrap" hidden>
+              <input type="checkbox" id="gdrive_autosync_chk" checked>
+              <span>Auto-sync sessions</span>
+            </label>
           </div>
 
-          <div id="gdrive_setup_box">
-            <div class="gdrive-inputs">
-              <input type="text" class="gdrive-input" id="gdrive_client_id" placeholder="Google OAuth Desktop Client ID (e.g. 12345...apps.googleusercontent.com)" autocomplete="off">
-              <input type="password" class="gdrive-input gdrive-secret" id="gdrive_client_secret" placeholder="Client Secret (optional)" autocomplete="off">
-            </div>
-            <div class="data-actions">
-              <button type="button" class="primary-action-btn" id="gdrive_connect_btn">Connect Google Drive</button>
-              <button type="button" class="action-btn" id="gdrive_console_btn">Get Client ID</button>
-              <span class="gdrive-hint">Enable Google Drive API → Create Desktop OAuth Client ID → Paste &amp; Connect</span>
-            </div>
+          <div id="gdrive_setup_box" class="gdrive-bar">
+            <button type="button" class="primary-action-btn gdrive-connect-btn" id="gdrive_connect_btn">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+              Connect to Google Drive
+            </button>
           </div>
 
-          <div id="gdrive_connected_box" hidden>
-            <div class="gdrive-meta-row">
-              <span class="gdrive-meta-text" id="gdrive_sync_meta">Synced folder: My Drive / Pomo Pomo / study.db</span>
-              <label class="gdrive-toggle">
-                <input type="checkbox" id="gdrive_autosync_chk" checked>
-                <span>Auto-sync after every session &amp; exit</span>
-              </label>
-            </div>
-            <div class="data-actions">
-              <button type="button" class="primary-action-btn" id="gdrive_sync_now_btn">Sync Now</button>
-              <button type="button" class="action-btn" id="gdrive_restore_btn">Restore from Drive</button>
-              <button type="button" class="action-btn" id="gdrive_open_btn">Open in Drive</button>
+          <div id="gdrive_connected_box" class="gdrive-connected-bar" hidden>
+            <div class="gdrive-account-row">
+              <span class="gdrive-account-pill" id="gdrive_account_label">Connected</span>
+              <button type="button" class="primary-action-btn" id="gdrive_sync_now_btn">Sync</button>
+              <button type="button" class="action-btn" id="gdrive_restore_btn">Restore</button>
               <button type="button" class="action-btn gdrive-disconnect-btn" id="gdrive_disconnect_btn">Disconnect</button>
             </div>
+            <span class="gdrive-meta-text" id="gdrive_sync_meta">Not synced yet</span>
           </div>
         </div>
 

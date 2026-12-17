@@ -30,6 +30,7 @@
       "preload.js",
       "db.js",
       "gdrive.js",
+      "gdrive-oauth.json*",
       "icon.ico",
       "icon.png",
       "package.json",
