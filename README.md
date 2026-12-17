@@ -5,9 +5,12 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Electron-25.2-0D1117?style=for-the-badge&logo=electron&logoColor=47848F" alt="Electron" />
+  <a href="https://github.com/SubashSK777/Pomo-Pomo/releases/latest">
+    <img src="https://img.shields.io/github/v/release/SubashSK777/Pomo-Pomo?style=for-the-badge&color=38BDF8&labelColor=0D1117" alt="Latest Release" />
+  </a>
+  <img src="https://img.shields.io/badge/Electron-25-0D1117?style=for-the-badge&logo=electron&logoColor=47848F" alt="Electron" />
   <img src="https://img.shields.io/badge/SQLite-sql.js-0D1117?style=for-the-badge&logo=sqlite&logoColor=38BDF8" alt="SQLite" />
-  <img src="https://img.shields.io/badge/JavaScript-ES2022-0D1117?style=for-the-badge&logo=javascript&logoColor=F7DF1E" alt="JavaScript" />
+  <img src="https://img.shields.io/badge/Windows-Setup%20%26%20Portable-0D1117?style=for-the-badge&logo=windows&logoColor=0078D6" alt="Windows" />
 </p>
 
 ---
@@ -15,22 +18,35 @@
 ### Preview
 
 <p align="center">
-  <img src="assets/pomo-pomo-preview.svg" alt="Pomo Pomo Floating Clock and Daily Chart Preview" />
+  <img src="assets/preview-timer.png" width="460" alt="Pomo Pomo Floating Timer Bar" />
 </p>
 
 <p align="center">
-  <img src="assets/pomo-pomo-views.svg" alt="Pomo Pomo Streak Heatmap, Appearance, and Backup Preview" />
+  <img src="assets/preview-overview.png" width="760" alt="Pomo Pomo Daily Study Time Overview" />
+</p>
+
+<p align="center">
+  <img src="assets/preview-streak.png" width="760" alt="Pomo Pomo Study Streak Heatmap and Recent Sessions" />
 </p>
 
 ---
 
 ### Features
 
-- **Two Timer Modes:** Switch between classic **Pomodoro** (`25m` focus / `5m` short break / `15m` long break) and an **Unlimited (`∞`)** count-up timer in one click. Includes Play/Pause, Reset, and Skip Phase.
-- **Draggable & Always on Top:** Move the compact `300×36` timer bar anywhere on screen (position is remembered) and keep it visible over fullscreen windows.
-- **Local SQLite Database (`study.db`):** Tracks daily study totals and individual sessions offline via `sql.js`, saving every 5 seconds and on pause, reset, mode switch, or exit.
-- **Daily Chart & Streak Heatmap:** View `7D` / `14D` / `30D` daily study breakdown, current & longest streaks, a 26-week heatmap, and recent sessions.
-- **Appearance & Backup:** Customize accent/progress colors, set a daily study goal, and export or import backups as `.json` or `.db` (Merge or Replace).
+- **Dual Timer Modes:** Switch between Pomodoro (`25m` focus / `5m` short break / `15m` long break) and Unlimited (`∞`) count-up mode with Play/Pause, Reset, and Skip Phase.
+- **Always-on-Top Floating Bar:** Draggable `300×36` timer bar that remembers its position and stays visible over fullscreen apps.
+- **Local SQLite Tracking (`study.db`):** Offline-first storage via `sql.js`, automatically saving sessions, streaks, and daily goal progress.
+- **Daily Chart & Adaptive Heatmap:** View `7D` / `14D` / `30D` study breakdowns, recent sessions, and a streak heatmap that scales dynamically with the window width.
+- **Themes, Backup & Windows Installer:** Customize accent and progress themes, export/import `.json` or `.db` backups (Merge or Replace), choose your install and database folder in Setup, or run the standalone portable `.exe`.
+
+---
+
+### Download (Windows)
+
+Grab the latest builds from **[GitHub Releases](https://github.com/SubashSK777/Pomo-Pomo/releases/latest)**:
+
+- **`Pomo-Pomo-v1.0.1-Setup.exe`** — Full Windows installer (choose installation folder & database location, with clean uninstall options)
+- **`Pomo-Pomo-v1.0.1-Portable.exe`** — Standalone portable executable (no installation required)
 
 ---
 
@@ -41,7 +57,8 @@ Pomo-Pomo
 ├── main.js                # Electron main process, window management, tray & IPC
 ├── preload.js             # contextBridge API
 ├── db.js                  # SQLite database, streak calculation & export/import
-├── icon.png / icon.ico    # Transparent outline hippo app icons
+├── build/                 # NSIS installer script & setup icons
+├── icon.png / icon.ico    # App icons
 └── template/
     ├── index.html         # Floating timer bar
     ├── stats.html         # Overview, Streak & History, Appearance, Backup & Save
@@ -57,7 +74,7 @@ Pomo-Pomo
 
 ---
 
-### Quick Start
+### Quick Start (From Source)
 
 ```bash
 git clone https://github.com/SubashSK777/Pomo-Pomo.git
@@ -66,7 +83,7 @@ npm install
 npm start
 ```
 
-Build a Windows package:
+Build the Windows `.exe` packages:
 
 ```bash
 npm run build
