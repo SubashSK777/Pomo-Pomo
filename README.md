@@ -95,4 +95,4 @@ npm run build
 
 ### Author & License
 
-Built by **[Subash Kumar K](https://github.com/SubashSK777)** · Licensed under [LICENSE](LICENSE).
+Built by **[Subash Kumar K](https://github.com/SubashSK777)** · See [CHANGELOG.md](CHANGELOG.md) · Licensed under [LICENSE](LICENSE).

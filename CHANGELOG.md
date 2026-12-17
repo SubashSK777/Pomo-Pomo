@@ -1,0 +1,43 @@
+# Changelog
+
+All notable changes to **Pomo Pomo** are documented in this file.
+
+---
+
+## [v1.1.1] — 2026-12-17
+
+### Google Drive Cloud Sync
+- Added Google Drive OAuth 2.0 + PKCE cloud sync ([`gdrive.js`](gdrive.js)) using the `drive.file` scope to store and update `study.db` inside **`My Drive / Pomo Pomo`**.
+- Encrypted OAuth credentials, tokens, and sync metadata locally using Electron `safeStorage` (Windows DPAPI), with silent refresh-token renewal.
+- Enabled `prompt=select_account consent` during sign-in so users can disconnect and switch to a different Google Drive account at any time while keeping their local `study.db` intact on disk.
+- Wired automatic background sync after completed Pomodoro sessions, paused/ended sessions (`completedPomodoro || sessionEnded`), and app shutdown (`before-quit` flush with timeout guard), plus idempotent startup merge (`importFromFile(..., 'merge')`) when connected.
+- Added the **Google Drive Cloud Sync** card in **Backup & Save** (`Connect to Google Drive`, connected email indicator, **Sync**, **Restore** with Merge/Replace prompt, **Disconnect**, and **Auto-sync sessions** toggle).
+- Updated Windows packaging (`package.json`) to bundle `gdrive.js` and optional `gdrive-oauth.json` (`build` & `v1.1.1` Setup/Portable `.exe` release).
+
+---
+
+## [v1.0.1] — 2026-12-17
+
+### Dashboard Charts & Adaptive Heatmap
+- Replaced cyan/purple bar styling with theme-synced **Pomodoro** accent gradients paired with subtle frosted silver/slate **Unlimited** bars across all 5 Appearance themes (`Cyan`, `Crimson`, `Violet`, `Emerald`, `Amber`, plus custom colors), along with subtle diagonal texture and dual per-segment hover borders.
+- Synced legend swatches and recent session mode pills dynamically via CSS variables (`syncChartPaletteVars`).
+- Fixed the **Study Streak Heatmap** `Less … More` legend squares (`13px × 13px`) and added padded recessed framing (`10px 12px`) so cells and today's indicator no longer collide with bounding box edges.
+- Locked heatmap cells to `19px × 19px` squares and added dynamic week scaling across `db.js`, `main.js`, `preload.js`, and `stats.js` so maximizing or resizing the window adds/adjusts weeks and updates the `Study Streak Heatmap (N Weeks)` heading automatically.
+- Updated `README.md` previews with 2× screenshots in the Crimson theme (`preview-timer.png`, `preview-overview.png`, `preview-streak.png`).
+
+### Elevated Windows Installer & Uninstaller
+- Switched NSIS packaging from one-click user mode to an elevated UAC (`perMachine: true`) Setup wizard (`build/installer.nsh`) with Welcome, customizable Install Location, and a custom **Choose Database Location** page.
+- Persisted the installer-selected database directory to `resources/db-location.txt` and `HKLM\Software\Pomo Pomo` (`DatabaseDir`), and updated `main.js` (`resolveDatabasePath`) to load `study.db` automatically from the configured location.
+- Added high-contrast Setup/Uninstall branding: multi-size dark hippo badge title-bar icon (`build/installerIcon.ico`), top-right header badge (`build/installerHeader.bmp`), and dark Welcome/Finish sidebar (`build/installerSidebar.bmp`).
+- Added an optional **Study Database Options** page (`un.DatabaseCleanupPageCreate`) to the NSIS uninstaller with an unchecked-by-default *"Also delete my local study database (study.db)"* checkbox.
+
+---
+
+## [v1.0.0] — 2026-12-16
+
+### Initial Release
+- Released **Pomo Pomo**, a compact `300×36` draggable, always-on-top desktop focus timer built on Electron (`v25`).
+- Added **Pomodoro** (`25m` focus / `5m` short break / `15m` long break) and **Unlimited (`∞`)** count-up modes with Play/Pause, Reset, Skip Phase, system tray menu, and bottom-border Pomodoro progress indicator.
+- Added local SQLite tracking (`study.db` via `sql.js`) for `daily_study`, `study_sessions`, and `settings`, flushing every 5 seconds and on pause, reset, mode switch, and exit.
+- Built the 4-page dashboard window (**Overview**, **Streak & History**, **Appearance**, **Backup & Save**) with `7D`/`14D`/`30D` daily study bar chart, `26`-week streak heatmap, customizable neon/theme colors, daily study goal stepper, and `.json`/`.db` Export & Import (`Merge` or `Replace`).
+- Configured initial Windows packaging via `electron-builder` for `Setup.exe` and `Portable.exe` distributions.
