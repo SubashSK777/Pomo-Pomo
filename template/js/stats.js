@@ -63,7 +63,7 @@ function rgbToHex(c) {
 }
 
 function getBarPalette(accentHex) {
-  const key = String(accentHex || '#38bdf8').trim().toLowerCase()
+  const key = String(accentHex || '#f43f5e').trim().toLowerCase()
   const preset = THEME_BAR_PAIRS[key]
   if (preset) {
     return {
@@ -124,7 +124,7 @@ function syncChartPaletteVars(accentHex) {
   return palette
 }
 
-const HEATMAP_CELL = 19
+const HEATMAP_CELL = 17
 const HEATMAP_GAP = 4
 
 function getDesiredHeatmapWeeks() {
@@ -166,11 +166,12 @@ function formatHuman(totalSeconds) {
 }
 
 function formatAxisLabel(minutes) {
-  if (minutes >= 60) {
-    const h = minutes / 60
-    return Number.isInteger(h) ? `${h}h` : `${h.toFixed(1)}h`
+  const mins = Math.round(minutes)
+  if (mins >= 60) {
+    const h = mins / 60
+    return Number.isInteger(h) ? `${h}h` : `${h.toFixed(1).replace(/\.0$/, '')}h`
   }
-  return `${Math.round(minutes)}m`
+  return `${mins}m`
 }
 
 function shortDateLabel(dateStr) {
@@ -192,9 +193,9 @@ function formatTimeRange(startIso, endIso) {
 
 function applyAppearance(appearance) {
   if (!appearance) return
-  const focusNeon = appearance.neonColor || '#38bdf8'
+  const focusNeon = appearance.neonColor || '#f43f5e'
   const breakNeon = appearance.breakNeonColor || '#22c55e'
-  const accent = appearance.themeAccent || '#38bdf8'
+  const accent = appearance.themeAccent || '#f43f5e'
 
   document.documentElement.style.setProperty('--focus-neon', focusNeon)
   document.documentElement.style.setProperty('--break-neon', breakNeon)
@@ -266,8 +267,15 @@ function renderDailyChart(summary) {
   const goalMinutes = Number(summary.dailyGoalMinutes) || 120
   const maxDataMinutes = series.reduce((mx, d) => Math.max(mx, d.total_seconds / 60), 0)
   const rawMax = Math.max(goalMinutes * 1.1, maxDataMinutes * 1.15, 30)
-  const step = rawMax <= 60 ? 15 : rawMax <= 180 ? 30 : 60
-  const maxMinutes = Math.ceil(rawMax / step) * step
+
+  let tickStep = 30
+  if (rawMax <= 60) tickStep = 15
+  else if (rawMax <= 180) tickStep = 30
+  else if (rawMax <= 360) tickStep = 60
+  else tickStep = 120
+
+  const gridSteps = Math.max(3, Math.ceil(rawMax / tickStep))
+  const maxMinutes = gridSteps * tickStep
 
   const padLeft = 42
   const padRight = 12
@@ -279,9 +287,8 @@ function renderDailyChart(summary) {
   ctx.font = '11px "Plus Jakarta Sans", "Segoe UI", sans-serif'
   ctx.textAlign = 'right'
   ctx.textBaseline = 'middle'
-  const gridSteps = 4
   for (let i = 0; i <= gridSteps; i++) {
-    const valMin = (maxMinutes / gridSteps) * i
+    const valMin = tickStep * i
     const y = padTop + plotH - (valMin / maxMinutes) * plotH
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)'
     ctx.lineWidth = 1
@@ -389,7 +396,7 @@ function renderDailyChart(summary) {
 
       // Clean separator gap when stacked
       if (bothStacked) {
-        ctx.fillStyle = '#141a25'
+        ctx.fillStyle = '#0e131d'
         ctx.fillRect(x, splitY - 1, barW, 2)
       }
 
@@ -528,24 +535,25 @@ function handleWindowResize() {
 
 window.addEventListener('resize', handleWindowResize)
 
+function switchToPage(target) {
+  document.querySelectorAll('.nav-tab').forEach((t) => {
+    const active = t.dataset.page === target
+    t.classList.toggle('active', active)
+    t.setAttribute('aria-selected', active ? 'true' : 'false')
+  })
+  document.querySelectorAll('.page-view').forEach((page) => {
+    page.classList.toggle('active', page.id === `page_${target}`)
+  })
+  if (target === 'overview' && currentSummary) {
+    requestAnimationFrame(() => renderDailyChart(currentSummary))
+  } else if (target === 'streak' && currentSummary) {
+    requestAnimationFrame(() => handleWindowResize())
+  }
+}
+
 // Page-by-page navigation
 document.querySelectorAll('.nav-tab').forEach((tab) => {
-  tab.addEventListener('click', () => {
-    const target = tab.dataset.page
-    document.querySelectorAll('.nav-tab').forEach((t) => {
-      const active = t === tab
-      t.classList.toggle('active', active)
-      t.setAttribute('aria-selected', active ? 'true' : 'false')
-    })
-    document.querySelectorAll('.page-view').forEach((page) => {
-      page.classList.toggle('active', page.id === `page_${target}`)
-    })
-    if (target === 'overview' && currentSummary) {
-      requestAnimationFrame(() => renderDailyChart(currentSummary))
-    } else if (target === 'streak' && currentSummary) {
-      requestAnimationFrame(() => handleWindowResize())
-    }
-  })
+  tab.addEventListener('click', () => switchToPage(tab.dataset.page))
 })
 
 // Chart tooltip interaction
@@ -708,7 +716,7 @@ document.getElementById('open_db_folder_btn').addEventListener('click', () => {
 
 document.getElementById('reset_pos_btn').addEventListener('click', () => {
   window.pomotroAPI.resetTimerPosition()
-  showStatus('Floating timer snapped back to bottom-right.')
+  showStatus('Floating timer snapped back to top-center.')
 })
 
 // Google Drive Cloud Sync controls
@@ -762,6 +770,33 @@ function renderDriveStatus(status) {
   if (autoChk) {
     autoChk.checked = status.autoSync !== false
   }
+
+  // Update Streak & History quick sync strip (NO Disconnect button here)
+  const streakEmail = document.getElementById('streak_gdrive_email')
+  const streakMeta = document.getElementById('streak_gdrive_meta')
+  const streakSyncBtn = document.getElementById('streak_gdrive_sync_btn')
+
+  if (streakEmail) {
+    streakEmail.hidden = !status.connected
+    streakEmail.textContent = status.email || 'Connected'
+  }
+  if (streakMeta) {
+    if (status.lastSyncError) {
+      streakMeta.textContent = `Sync notice: ${status.lastSyncError}`
+    } else if (status.connected) {
+      streakMeta.textContent = status.syncing ? 'Syncing with Google Drive...' : formatDriveSyncTime(status.lastSyncAt)
+    } else {
+      streakMeta.textContent = 'Connect your account in Backup & Cloud to sync'
+    }
+  }
+  if (streakSyncBtn) {
+    streakSyncBtn.disabled = Boolean(status.connected && status.syncing)
+    if (!status.connected) {
+      streakSyncBtn.textContent = 'Connect'
+    } else {
+      streakSyncBtn.textContent = status.syncing ? 'Syncing...' : 'Sync'
+    }
+  }
 }
 
 async function refreshDriveStatus() {
@@ -796,9 +831,8 @@ document.getElementById('gdrive_autosync_chk').addEventListener('change', async 
   showStatus(e.target.checked ? 'Auto-sync after every session enabled.' : 'Auto-sync paused.')
 })
 
-document.getElementById('gdrive_sync_now_btn').addEventListener('click', async () => {
-  const btn = document.getElementById('gdrive_sync_now_btn')
-  btn.disabled = true
+async function triggerDriveSync(btnEl) {
+  if (btnEl) btnEl.disabled = true
   try {
     const res = await window.pomotroAPI.syncDriveNow()
     if (res && res.skipped) {
@@ -810,8 +844,21 @@ document.getElementById('gdrive_sync_now_btn').addEventListener('click', async (
   } catch (err) {
     showStatus(`Google Drive sync failed: ${err.message}`, true)
   } finally {
-    btn.disabled = false
+    if (btnEl) btnEl.disabled = false
   }
+}
+
+document.getElementById('gdrive_sync_now_btn').addEventListener('click', () => {
+  triggerDriveSync(document.getElementById('gdrive_sync_now_btn'))
+})
+
+document.getElementById('streak_gdrive_sync_btn').addEventListener('click', async () => {
+  const streakEmail = document.getElementById('streak_gdrive_email')
+  if (streakEmail && streakEmail.hidden) {
+    switchToPage('backup')
+    return
+  }
+  await triggerDriveSync(document.getElementById('streak_gdrive_sync_btn'))
 })
 
 document.getElementById('gdrive_restore_btn').addEventListener('click', async () => {
@@ -852,14 +899,18 @@ window.pomotroAPI.onStudyDataUpdated((payload) => {
   refreshSummary()
 })
 
-const MAXIMIZE_SVG = `<rect x="2" y="2" width="8" height="8" rx="1"/>`
-const RESTORE_SVG = `<path d="M4 2.5h5.5a1 1 0 0 1 1 1V9"/><rect x="2" y="4" width="6.5" height="6.5" rx="1"/>`
+const MAXIMIZE_SVG = `<rect x="5" y="5" width="14" height="14" rx="3"/>`
+const RESTORE_SVG = `<path d="M8 5h10a1 1 0 0 1 1 1v10"/><rect x="5" y="8" width="11" height="11" rx="2"/>`
 
 function updateMaxIcon(isMax) {
   const icon = document.getElementById('win_max_icon')
   const btn = document.getElementById('win_max_btn')
-  if (icon) icon.innerHTML = isMax ? RESTORE_SVG : MAXIMIZE_SVG
-  if (btn) btn.title = isMax ? 'Restore' : 'Maximize'
+  const appWin = document.getElementById('app_win')
+  const maxBool = Boolean(isMax)
+  document.body.classList.toggle('maximized', maxBool)
+  if (appWin) appWin.classList.toggle('maximized', maxBool)
+  if (icon) icon.innerHTML = maxBool ? RESTORE_SVG : MAXIMIZE_SVG
+  if (btn) btn.title = maxBool ? 'Restore' : 'Maximize'
   requestAnimationFrame(handleWindowResize)
 }
 

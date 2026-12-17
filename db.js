@@ -71,9 +71,9 @@ class StudyDB {
 
     this._ensureSetting('daily_goal_minutes', '120')
     this._ensureSetting('last_mode', 'pomodoro')
-    this._ensureSetting('neon_color', '#38bdf8')
+    this._ensureSetting('neon_color', '#f43f5e')
     this._ensureSetting('break_neon_color', '#22c55e')
-    this._ensureSetting('theme_accent', '#38bdf8')
+    this._ensureSetting('theme_accent', '#f43f5e')
     this.save()
   }
 

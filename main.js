@@ -15,8 +15,8 @@ let hasPendingDriveUpload = false
 let driveSyncTimer = null
 let quitSyncStarted = false
 
-const WIDGET_WIDTH = 300
-const WIDGET_HEIGHT = 36
+const WIDGET_WIDTH = 368
+const WIDGET_HEIGHT = 44
 
 const gotTheLock = app.requestSingleInstanceLock()
 if (!gotTheLock) {
@@ -148,16 +148,24 @@ async function startupCloudMerge() {
 }
 
 function getDefaultWidgetBounds(display) {
-  const { x: areaX, y: areaY, width: screenWidth, height: screenHeight } = display.workArea
+  const { x: areaX, y: areaY, width: screenWidth } = display.workArea
   return {
-    x: Math.max(areaX, areaX + screenWidth - WIDGET_WIDTH),
-    y: Math.max(areaY, areaY + screenHeight - WIDGET_HEIGHT)
+    x: Math.round(areaX + (screenWidth - WIDGET_WIDTH) / 2),
+    y: Math.round(areaY + 10)
   }
 }
 
 function getInitialWidgetBounds(display) {
   const defaults = getDefaultWidgetBounds(display)
   if (!studyDb) return defaults
+
+  // Migrate legacy corner coordinates once to the top-center placement
+  if (!studyDb.getSetting('widget_top_center_v112', '')) {
+    studyDb.setSetting('widget_top_center_v112', '1')
+    studyDb.setSetting('widget_x', String(defaults.x))
+    studyDb.setSetting('widget_y', String(defaults.y))
+    return defaults
+  }
 
   const savedX = Number(studyDb.getSetting('widget_x', ''))
   const savedY = Number(studyDb.getSetting('widget_y', ''))
@@ -166,12 +174,18 @@ function getInitialWidgetBounds(display) {
   }
 
   const displays = screen.getAllDisplays()
-  const visibleOnSomeDisplay = displays.some((d) => {
+  const matchingDisplay = displays.find((d) => {
     const b = d.workArea
-    return savedX >= b.x - 40 && savedX <= b.x + b.width - 40 && savedY >= b.y && savedY <= b.y + b.height - 20
+    return savedX + WIDGET_WIDTH / 2 >= b.x && savedX + WIDGET_WIDTH / 2 <= b.x + b.width &&
+      savedY >= b.y - 8 && savedY <= b.y + b.height
   })
 
-  return visibleOnSomeDisplay ? { x: Math.round(savedX), y: Math.round(savedY) } : defaults
+  if (!matchingDisplay) return defaults
+
+  const b = matchingDisplay.workArea
+  const clampedX = Math.max(b.x + 8, Math.min(b.x + b.width - WIDGET_WIDTH - 8, Math.round(savedX)))
+  const clampedY = Math.max(b.y + 6, Math.min(b.y + b.height - WIDGET_HEIGHT - 6, Math.round(savedY)))
+  return { x: clampedX, y: clampedY }
 }
 
 function resetWidgetPosition() {
@@ -260,22 +274,24 @@ function openStatsWindow() {
 
   const display = screen.getPrimaryDisplay()
   const { width: screenWidth, height: screenHeight } = display.workAreaSize
-  const width = Math.min(720, Math.max(620, screenWidth - 40))
-  const height = Math.min(560, Math.max(500, screenHeight - 60))
+  const width = Math.min(784, Math.max(660, screenWidth - 40))
+  const height = Math.min(626, Math.max(560, screenHeight - 50))
   const x = Math.max(16, Math.round((screenWidth - width) / 2))
   const y = Math.max(16, Math.round((screenHeight - height) / 2))
 
   statsWindow = new BrowserWindow({
     width,
     height,
-    minWidth: 600,
-    minHeight: 490,
+    minWidth: 660,
+    minHeight: 560,
     x,
     y,
+    transparent: true,
     frame: false,
-    title: 'Pomo Pomo — Study Streak & Analytics',
+    hasShadow: false,
+    title: 'Pomo Pomo — Focus Studio',
     icon: path.join(__dirname, 'icon.png'),
-    backgroundColor: '#0f131a',
+    backgroundColor: '#00000000',
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),

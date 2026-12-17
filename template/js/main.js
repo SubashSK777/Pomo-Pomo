@@ -3,9 +3,10 @@ const SM_BREAK_TIME = 5 * 60
 const LG_BREAK_TIME = 15 * 60
 const MAX_TOUR = 4
 const FLUSH_INTERVAL_SECONDS = 5
+const RING_CIRCUMFERENCE = 94.25
 
-const PLAY_ICON = `<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>`
-const PAUSE_ICON = `<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>`
+const PLAY_ICON = `<svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>`
+const PAUSE_ICON = `<svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>`
 
 let mode = 'pomodoro' // 'pomodoro' | 'unlimited'
 let playing = false
@@ -29,6 +30,7 @@ let flushInFlight = false
 let dbTodaySeconds = 0
 let currentStreak = 0
 
+const widgetShell = document.getElementById('widget-shell')
 const actBtn = document.getElementById('act_btn')
 const resetBtn = document.getElementById('reset_btn')
 const skipBreakBtn = document.getElementById('skip_break_btn')
@@ -38,6 +40,7 @@ const statsBtn = document.getElementById('stats_btn')
 const exitBtn = document.getElementById('exit_btn')
 const neonTrack = document.getElementById('neon_track')
 const progBar = document.getElementById('prog-bar')
+const ringProg = document.getElementById('ring_prog')
 
 function applyAppearance(appearance) {
   if (!appearance) return
@@ -69,11 +72,14 @@ function updateDisplay() {
   actBtn.classList.toggle('playing', playing)
   actBtn.classList.toggle('unlimited-active', playing && mode === 'unlimited')
 
+  const isBreak = mode === 'pomodoro' && pomoPhase === 'break'
+  widgetShell.classList.toggle('is-break', isBreak)
+  widgetShell.classList.toggle('is-unlimited', mode === 'unlimited')
+
   if (mode === 'pomodoro') {
     neonTrack.hidden = false
-    skipBreakBtn.hidden = false
-    skipBreakBtn.classList.toggle('in-break', pomoPhase === 'break')
-    skipBreakBtn.title = pomoPhase === 'break' ? 'Skip rest & start next focus' : 'Skip to break'
+    skipBreakBtn.hidden = !isBreak
+    skipBreakBtn.title = 'Skip rest & start next focus'
     const hasProgress = pomoElapsed > 0 || pomoPhase === 'break' || curTour > 0
     resetBtn.disabled = !hasProgress && !playing
 
@@ -82,8 +88,12 @@ function updateDisplay() {
       setText('time', formatTimer(remaining))
       setText('period_expl', playing ? 'FOCUS' : (pomoElapsed > 0 ? 'PAUSED' : 'POMO'))
       setText('period_detail', `${curTour}/${MAX_TOUR}`)
+      const ratio = Math.min(1, Math.max(0, pomoElapsed / TOUR_TIME))
       progBar.classList.remove('progress-bar-break')
-      progBar.style.width = `${Math.min(100, (pomoElapsed / TOUR_TIME) * 100)}%`
+      progBar.style.width = `${ratio * 100}%`
+      if (ringProg) {
+        ringProg.style.strokeDashoffset = `${RING_CIRCUMFERENCE * (1 - ratio)}`
+      }
     } else {
       const breakTotal = getBreakDuration()
       const remaining = Math.max(0, breakTotal - pomoElapsed)
@@ -91,14 +101,20 @@ function updateDisplay() {
       setText('period_expl', (curTour % MAX_TOUR === 0) ? 'L.BREAK' : 'BREAK')
       setText('period_detail', `${curTour}/${MAX_TOUR}`)
       progBar.classList.add('progress-bar-break')
-      const ratio = Math.max(0, 100 - (pomoElapsed / breakTotal) * 100)
-      progBar.style.width = `${ratio}%`
+      const ratio = Math.max(0, 1 - pomoElapsed / breakTotal)
+      progBar.style.width = `${ratio * 100}%`
+      if (ringProg) {
+        ringProg.style.strokeDashoffset = `${RING_CIRCUMFERENCE * (1 - ratio)}`
+      }
     }
   } else {
-    // No neon progress line in Unlimited mode
+    // No bottom progress bar or ring arc in Unlimited Flow mode
     neonTrack.hidden = true
     progBar.classList.remove('progress-bar-break')
     progBar.style.width = '0%'
+    if (ringProg) {
+      ringProg.style.strokeDashoffset = `${RING_CIRCUMFERENCE}`
+    }
     skipBreakBtn.hidden = true
     resetBtn.disabled = unlimitedElapsed === 0 && !playing
 

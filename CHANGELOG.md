@@ -4,6 +4,18 @@ All notable changes to **Pomo Pomo** are documented in this file.
 
 ---
 
+## [v1.1.2] — 2026-12-17
+
+### Complete Visual Redesign & Top-Center Capsule
+- **Floating Capsule Timer:** Rebuilt the always-on-top floating bar (`368×44`) as a rounded frosted obsidian capsule (`template/index.html`, `template/css/style.css`, `template/js/main.js`) with a circular Hippo progress ring wrapping Pomodoro focus/break progress, circular pill controls, flame streak badge, and recessed bottom neon progress edge.
+- **Break-Only Skip Control:** Hid the Skip Rest button during Pomodoro Focus and Unlimited Flow (`∞`) modes so it appears exclusively during breaks (`mode === 'pomodoro' && pomoPhase === 'break'`).
+- **Top-Center Placement & Clamping:** Updated `getDefaultWidgetBounds` and `getInitialWidgetBounds` in `main.js` so the timer launches horizontally centered at the top edge below the laptop webcam bezel and stays clamped inside active display bounds.
+- **Rounded Focus Studio Dashboard:** Configured `transparent: true` (`#00000000`) on `statsWindow` (`main.js`) for crisp `18px` rounded window corners over an architectural midnight-slate gradient (`template/css/stats.css`), complete with a sculpted circular Minimize / Maximize / Close pill control bar and Ruby-ringed Hippo crest (`template/stats.html`).
+- **Clean Chart Y-Axis Ticks & Quick Sync Strip:** Replaced fractional chart axis labels (`38m`, `1.3h`) with clean `15m` / `30m` / `1h` step intervals (`template/js/stats.js`), added a compact **Google Drive Sync** quick strip (`Sync` + connected email pill, with **Disconnect** kept exclusively in **Backup & Cloud**), and refreshed the pill navigation and rounded session rows.
+- **Landing Page & Release Assets:** Added the `website/` landing page with an interactive capsule simulator and regenerated all `assets/` preview screenshots to match v1.1.2.
+
+---
+
 ## [v1.1.1] — 2026-12-17
 
 ### Google Drive Cloud Sync

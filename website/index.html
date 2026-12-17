@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pomo Pomo — Top-Center Focus Timer &amp; Streak Studio</title>
+  <meta name="description" content="Minimal always-on-top capsule focus timer for Windows with Pomodoro &amp; Unlimited Flow modes, local SQLite streak analytics, and one-click Google Drive sync.">
+  <meta name="theme-color" content="#0b0e16">
+  <link rel="icon" type="image/png" href="assets/hippo-logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-nav">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <span class="crest" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 7.5C6.5 5 8.5 4.2 9.8 5.8a6.2 6.2 0 0 1 4.4 0C15.5 4.2 17.5 5 17 7.5c.8 1.1 1.2 2.4 1.1 3.7 1.3.7 2.1 2 2.1 3.5 0 2.6-2.5 4.3-8.2 4.3S3.8 17.3 3.8 14.7c0-1.5.8-2.8 2.1-3.5-.1-1.3.3-2.6 1.1-3.7z"/>
+            <circle cx="9.6" cy="10.4" r="0.8" fill="currentColor" stroke="none"/>
+            <circle cx="14.4" cy="10.4" r="0.8" fill="currentColor" stroke="none"/>
+          </svg>
+        </span>
+        <span class="brand-text">Pomo Pomo</span>
+        <span class="version-pill">v1.1.2</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="#features">Features</a>
+        <a href="#studio">Focus Studio</a>
+        <a href="#download">Download</a>
+      </nav>
+
+      <div class="nav-cta">
+        <a href="https://github.com/SubashSK777/Pomo-Pomo" target="_blank" rel="noopener" class="btn-glass">GitHub</a>
+        <a href="https://github.com/SubashSK777/Pomo-Pomo/releases/download/v1.1.2/Pomo-Pomo-v1.1.2-Setup.exe" class="btn-ruby">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container hero-inner">
+        <div class="hero-pill">
+          <span class="pulse-dot"></span>
+          Windows 10 / 11 · Always-on-Top Top-Center Capsule
+        </div>
+
+        <h1>Focus Without <span class="accent-grad">Clutter.</span></h1>
+
+        <p class="hero-sub">
+          A refined top-center floating focus capsule anchored cleanly below your laptop webcam, backed by a rounded Focus Studio for daily SQLite study analytics and one-click Google Drive sync.
+        </p>
+
+        <div class="hero-actions">
+          <a href="https://github.com/SubashSK777/Pomo-Pomo/releases/download/v1.1.2/Pomo-Pomo-v1.1.2-Setup.exe" class="btn-ruby btn-lg">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download Setup (.exe)
+          </a>
+          <a href="https://github.com/SubashSK777/Pomo-Pomo/releases/download/v1.1.2/Pomo-Pomo-v1.1.2-Portable.exe" class="btn-glass btn-lg">
+            Portable (.exe)
+          </a>
+          <a href="https://github.com/SubashSK777/Pomo-Pomo" target="_blank" rel="noopener" class="btn-subtle btn-lg">
+            View Source
+          </a>
+        </div>
+
+        <!-- Live Interactive Capsule Widget Simulator -->
+        <div class="simulator-card">
+          <div class="sim-top-bar">
+            <span class="sim-label">Try the Interactive Capsule</span>
+            <div class="sim-state-switch" role="group" aria-label="Simulator Phase">
+              <button type="button" class="sim-state-btn active" data-preset="focus">Focus</button>
+              <button type="button" class="sim-state-btn" data-preset="break">Break (Skip Shown)</button>
+              <button type="button" class="sim-state-btn" data-preset="flow">Unlimited Flow (∞)</button>
+            </div>
+          </div>
+
+          <div class="sim-stage">
+            <div class="demo-capsule" id="demo_capsule">
+              <div class="demo-grp">
+                <div class="demo-hippo-ring">
+                  <svg class="ring" viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+                    <circle class="ring-track" cx="18" cy="18" r="15" fill="none" stroke-width="2.4"/>
+                    <circle class="ring-prog" id="demo_ring_prog" cx="18" cy="18" r="15" fill="none" stroke-width="2.4" stroke-dasharray="94.25" stroke-dashoffset="32" stroke-linecap="round"/>
+                  </svg>
+                  <svg class="hippo-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M7 7.5C6.5 5 8.5 4.2 9.8 5.8a6.2 6.2 0 0 1 4.4 0C15.5 4.2 17.5 5 17 7.5c.8 1.1 1.2 2.4 1.1 3.7 1.3.7 2.1 2 2.1 3.5 0 2.6-2.5 4.3-8.2 4.3S3.8 17.3 3.8 14.7c0-1.5.8-2.8 2.1-3.5-.1-1.3.3-2.6 1.1-3.7z"/>
+                    <circle cx="9.6" cy="10.4" r="0.8" fill="currentColor" stroke="none"/>
+                    <circle cx="14.4" cy="10.4" r="0.8" fill="currentColor" stroke="none"/>
+                  </svg>
+                </div>
+
+                <button type="button" class="demo-cbtn demo-play" id="demo_play_btn" title="Start / Pause" aria-label="Start or pause timer"></button>
+                <button type="button" class="demo-cbtn" id="demo_reset_btn" title="Reset" aria-label="Reset timer">
+                  <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                </button>
+                <button type="button" class="demo-cbtn demo-skip" id="demo_skip_btn" title="Skip rest &amp; start focus" aria-label="Skip rest" hidden>
+                  <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><path d="M5 5v14l9-7-9-7zm10 0h3v14h-3V5z"/></svg>
+                </button>
+              </div>
+
+              <div class="demo-center">
+                <div class="demo-time" id="demo_time">18:42</div>
+                <div class="demo-meta">
+                  <span id="demo_phase_label">FOCUS</span>
+                  <span class="dot-sep">•</span>
+                  <span id="demo_cycle_label">1/4</span>
+                  <span class="dot-sep">•</span>
+                  <span class="demo-today" id="demo_today_label">1h 25m</span>
+                </div>
+              </div>
+
+              <div class="demo-grp">
+                <div class="demo-mode-pill">
+                  <button type="button" class="demo-mopt active" id="demo_mode_pomo" title="Pomodoro Mode" aria-label="Pomodoro Mode">
+                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 6.2c-4.4 0-7.5 2.7-7.5 6.8 0 4.3 3.1 7.2 7.5 7.2s7.5-2.9 7.5-7.2c0-4.1-3.1-6.8-7.5-6.8z"/><path d="M12 6.2V3.6"/><path d="M12 6c1.5-1.5 3.1-1.6 4.2-1"/></svg>
+                  </button>
+                  <button type="button" class="demo-mopt" id="demo_mode_flow" title="Unlimited Flow Mode" aria-label="Unlimited Flow Mode">
+                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.74-8z"/></svg>
+                  </button>
+                </div>
+                <span class="demo-streak">
+                  <svg viewBox="0 0 24 24" width="11" height="11" fill="#fbbf24"><path d="M12 2c.4 3.2-1.8 4.9-2.8 6.8-.9 1.7-.4 3.7 1.1 4.8.2-1.4 1.1-2.5 2.2-3.2.5 1.8 2.2 2.8 2.2 5a4.7 4.7 0 0 1-9.4 0c0-3.8 2.7-6.8 6.7-13.4z"/></svg>
+                  12d
+                </span>
+                <span class="demo-cbtn demo-x" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </span>
+              </div>
+
+              <div class="demo-bottom-track" id="demo_track">
+                <div class="demo-bottom-fill" id="demo_bar" style="width: 66%;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Focus Studio Preview Tabs -->
+    <section class="section" id="studio">
+      <div class="container">
+        <div class="sec-head">
+          <span class="sec-tag">Focus Studio</span>
+          <h2>Rounded Midnight Glass Window. Four Clean Pages.</h2>
+          <p>Inspect daily study breakdowns, dynamic streak heatmaps, theme glow customization, and Google Drive backups without leaving your workspace.</p>
+        </div>
+
+        <div class="studio-tabs" role="tablist" aria-label="Studio Previews">
+          <button type="button" class="studio-tab active" data-shot="overview" role="tab" aria-selected="true">Overview &amp; Chart</button>
+          <button type="button" class="studio-tab" data-shot="streak" role="tab" aria-selected="false">Streak &amp; Quick Sync</button>
+          <button type="button" class="studio-tab" data-shot="backup" role="tab" aria-selected="false">Backup &amp; Cloud</button>
+        </div>
+
+        <div class="shot-frame">
+          <img src="assets/preview-overview.png" id="studio_shot_img" alt="Pomo Pomo Focus Studio Overview">
+        </div>
+      </div>
+    </section>
+
+    <!-- Feature Grid -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="sec-head">
+          <span class="sec-tag">Architecture</span>
+          <h2>Designed for Deep Daily Discipline.</h2>
+          <p>Zero bloat, instant offline SQLite persistence, and effortless cross-device cloud backup.</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card">
+            <div class="f-ico f-ruby">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="14" rx="2"/><line x1="9" y1="8" x2="15" y2="8"/></svg>
+            </div>
+            <h3>Top-Center Placement</h3>
+            <p>Launches centered cleanly below your laptop webcam hole and stays pinned above fullscreen videos and IDEs. Drag anywhere to reposition.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="f-ico f-emerald">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            </div>
+            <h3>Pomodoro + Flow (∞)</h3>
+            <p>Classic 25/5/15 Pomodoro intervals with circular Hippo ring &amp; bottom neon edge, or distraction-free Unlimited Flow count-up tracking.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="f-ico f-silver">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 18V9m6 9V5m6 13v-7m4 7V8"/></svg>
+            </div>
+            <h3>Intuitive Study Analytics</h3>
+            <p>Clean 30m/1h Y-axis intervals, stacked Pomodoro vs. Flow bars, daily goal target line, and 7D / 14D / 30D filters.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="f-ico f-amber">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="#fbbf24"><path d="M12 2c.4 3.2-1.8 4.9-2.8 6.8-.9 1.7-.4 3.7 1.1 4.8.2-1.4 1.1-2.5 2.2-3.2.5 1.8 2.2 2.8 2.2 5a4.7 4.7 0 0 1-9.4 0c0-3.8 2.7-6.8 6.7-13.4z"/></svg>
+            </div>
+            <h3>Adaptive Streak Heatmap</h3>
+            <p>Expands dynamically to fill any window width when maximized. Inspect exact daily Pomodoro &amp; Unlimited breakdowns on hover.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="f-ico f-ruby">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+            </div>
+            <h3>Google Drive Cloud Sync</h3>
+            <p>One-click browser sign-in with Windows DPAPI encryption. Syncs <code class="inline">study.db</code> automatically to My Drive / Pomo Pomo after every session.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="f-ico f-silver">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l8 4v5c0 5.25-3.5 9.74-8 11-4.5-1.26-8-5.75-8-11V7l8-4z"/></svg>
+            </div>
+            <h3>Setup &amp; Portable Builds</h3>
+            <p>Choose your install and SQLite database folders during UAC Setup, export/import <code class="inline">.json</code> or <code class="inline">.db</code> snapshots, or run the Portable executable.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download & CLI Section -->
+    <section class="section" id="download">
+      <div class="container">
+        <div class="download-box">
+          <div class="dl-left">
+            <span class="sec-tag">Release v1.1.2</span>
+            <h2>Ready for Deep Work on Windows.</h2>
+            <p>Pick the elevated installer with automatic database path configuration or the standalone portable binary.</p>
+            <div class="dl-buttons">
+              <a href="https://github.com/SubashSK777/Pomo-Pomo/releases/download/v1.1.2/Pomo-Pomo-v1.1.2-Setup.exe" class="btn-ruby btn-lg">
+                Pomo-Pomo-v1.1.2-Setup.exe
+              </a>
+              <a href="https://github.com/SubashSK777/Pomo-Pomo/releases/download/v1.1.2/Pomo-Pomo-v1.1.2-Portable.exe" class="btn-glass btn-lg">
+                Pomo-Pomo-v1.1.2-Portable.exe
+              </a>
+            </div>
+          </div>
+
+          <div class="dl-code">
+            <div class="code-hdr">Build From Source</div>
+            <pre><code>git clone https://github.com/SubashSK777/Pomo-Pomo.git
+cd Pomo-Pomo
+npm install
+npm start</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="f-dot"></span>
+        Pomo Pomo · Built by <a href="https://github.com/SubashSK777" target="_blank" rel="noopener">Subash Kumar K</a>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/SubashSK777/Pomo-Pomo" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/SubashSK777/Pomo-Pomo/releases/latest" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/SubashSK777/Pomo-Pomo/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
+        <a href="https://github.com/SubashSK777/Pomo-Pomo/blob/main/LICENSE" target="_blank" rel="noopener">License</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
