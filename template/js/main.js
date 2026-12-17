@@ -108,8 +108,9 @@ function updateDisplay() {
   }
 }
 
-async function flushProgress(completedPomodoro = false) {
-  if (unsavedSeconds <= 0 && !completedPomodoro) return
+async function flushProgress(completedPomodoro = false, sessionEnded = false) {
+  const hasSessionActivity = unsavedSeconds > 0 || completedPomodoro || (sessionEnded && Boolean(activeSessionId))
+  if (!hasSessionActivity) return
   if (flushInFlight) return
 
   const delta = unsavedSeconds
@@ -122,6 +123,7 @@ async function flushProgress(completedPomodoro = false) {
       mode,
       deltaSeconds: delta,
       completedPomodoro,
+      sessionEnded,
       startedAt: sessionStartedAt
     })
     if (res) {
@@ -167,7 +169,7 @@ function advanceOneSecond() {
         curTour++
         pomoPhase = 'break'
         pomoElapsed = 0
-        flushProgress(true)
+        flushProgress(true, true)
         activeSessionId = null
         sessionStartedAt = null
       } else if (unsavedSeconds >= FLUSH_INTERVAL_SECONDS) {
@@ -237,7 +239,7 @@ async function pauseTimer() {
     tickTimer = null
   }
   msAccum = 0
-  await flushProgress(false)
+  await flushProgress(false, true)
   updateDisplay()
 }
 
@@ -258,7 +260,7 @@ async function resetTimer() {
 async function skipPhase() {
   if (mode !== 'pomodoro') return
   if (pomoPhase === 'focus') {
-    await flushProgress(false)
+    await flushProgress(false, true)
     curTour++
     pomoPhase = 'break'
     pomoElapsed = 0
@@ -312,7 +314,7 @@ modeUnlimBtn.addEventListener('click', () => switchMode('unlimited'))
 statsBtn.addEventListener('click', () => window.pomotroAPI.toggleStatsWindow())
 exitBtn.addEventListener('click', async () => {
   await pauseTimer()
-  await flushProgress(false)
+  await flushProgress(false, true)
   window.pomotroAPI.quitApp()
 })
 

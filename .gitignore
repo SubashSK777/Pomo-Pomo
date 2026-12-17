@@ -90,6 +90,7 @@ out
 # Nuxt.js build / generate output
 .nuxt
 dist
+build/gdrive-oauth.json
 
 # Gatsby files
 .cache/

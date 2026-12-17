@@ -1,6 +1,6 @@
 {
   "name": "pomo-pomo",
-  "version": "1.0.1",
+  "version": "1.1.1",
   "description": "Minimal desktop focus timer with Pomodoro, unlimited mode, local SQLite tracking, and daily study streak charts.",
   "main": "main.js",
   "scripts": {
@@ -29,6 +29,7 @@
       "main.js",
       "preload.js",
       "db.js",
+      "gdrive.js",
       "icon.ico",
       "icon.png",
       "package.json",

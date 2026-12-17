@@ -27,5 +27,19 @@ contextBridge.exposeInMainWorld('pomotroAPI', {
     const handler = (_event, data) => callback(data)
     ipcRenderer.on('study-data-updated', handler)
     return () => ipcRenderer.removeListener('study-data-updated', handler)
+  },
+  getDriveStatus: () => ipcRenderer.invoke('gdrive:get-status'),
+  saveDriveCredentials: (creds) => ipcRenderer.invoke('gdrive:save-credentials', creds),
+  connectDrive: (creds) => ipcRenderer.invoke('gdrive:connect', creds),
+  disconnectDrive: () => ipcRenderer.invoke('gdrive:disconnect'),
+  setDriveAutoSync: (enabled) => ipcRenderer.invoke('gdrive:set-auto-sync', enabled),
+  syncDriveNow: () => ipcRenderer.invoke('gdrive:sync-up'),
+  restoreFromDrive: () => ipcRenderer.invoke('gdrive:restore'),
+  openDriveConsole: () => ipcRenderer.invoke('gdrive:open-console'),
+  openDriveFolder: () => ipcRenderer.invoke('gdrive:open-drive-folder'),
+  onDriveStatusUpdated: (callback) => {
+    const handler = (_event, status) => callback(status)
+    ipcRenderer.on('gdrive-status-updated', handler)
+    return () => ipcRenderer.removeListener('gdrive-status-updated', handler)
   }
 })

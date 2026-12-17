@@ -2,13 +2,18 @@ const { app, BrowserWindow, screen, Tray, Menu, shell, ipcMain, dialog } = requi
 const fs = require('fs')
 const path = require('path')
 const { StudyDB, formatLocalDate } = require('./db')
+const { GoogleDriveSync } = require('./gdrive')
 
 let mainWindow = null
 let statsWindow = null
 let tray = null
 let studyDb = null
+let driveSync = null
 let keepOnTopInterval = null
 let savePosTimer = null
+let hasPendingDriveUpload = false
+let driveSyncTimer = null
+let quitSyncStarted = false
 
 const WIDGET_WIDTH = 300
 const WIDGET_HEIGHT = 36
@@ -40,6 +45,105 @@ function broadcastStudyUpdate() {
   }
   if (statsWindow && !statsWindow.isDestroyed()) {
     statsWindow.webContents.send('study-data-updated', payload)
+  }
+}
+
+function broadcastDriveStatus() {
+  if (!driveSync) return
+  const status = driveSync.getStatus()
+  if (statsWindow && !statsWindow.isDestroyed()) {
+    statsWindow.webContents.send('gdrive-status-updated', status)
+  }
+}
+
+async function runDriveUpload() {
+  if (!studyDb || !driveSync || !driveSync.isConnected()) return null
+  if (driveSync.syncInFlight) return { skipped: true }
+  studyDb.save()
+  hasPendingDriveUpload = false
+  broadcastDriveStatus()
+  try {
+    const res = await driveSync.syncUp(studyDb.dbPath)
+    broadcastDriveStatus()
+    return res
+  } catch (err) {
+    hasPendingDriveUpload = true
+    broadcastDriveStatus()
+    throw err
+  }
+}
+
+function scheduleDriveAutoSync() {
+  hasPendingDriveUpload = true
+  if (!driveSync || !driveSync.isConnected() || !driveSync.getStatus().autoSync) return
+  if (driveSyncTimer) clearTimeout(driveSyncTimer)
+  driveSyncTimer = setTimeout(() => {
+    driveSyncTimer = null
+    runDriveUpload().catch((err) => {
+      console.error('Google Drive auto-sync failed:', err.message)
+    })
+  }, 600)
+}
+
+async function syncFromDriveWithPrompt() {
+  if (!driveSync || !driveSync.isConnected()) {
+    throw new Error('Google Drive is not connected.')
+  }
+  const parentWin = (statsWindow && !statsWindow.isDestroyed()) ? statsWindow : mainWindow
+  const tempPath = path.join(app.getPath('temp'), `pomo-pomo-drive-${Date.now()}.db`)
+  try {
+    broadcastDriveStatus()
+    const dl = await driveSync.syncDown(tempPath)
+    broadcastDriveStatus()
+    if (!dl || !dl.found) {
+      return { found: false }
+    }
+
+    const choice = await dialog.showMessageBox(parentWin, {
+      type: 'question',
+      title: 'Restore from Google Drive',
+      message: 'How should the Google Drive database be applied?',
+      detail: 'Merge adds missing sessions and preserves local history. Replace overwrites local study history with the Google Drive copy (a local backup is saved first).',
+      buttons: ['Merge', 'Replace', 'Cancel'],
+      defaultId: 0,
+      cancelId: 2
+    })
+
+    if (choice.response === 2) {
+      return { canceled: true }
+    }
+
+    const strategy = choice.response === 1 ? 'replace' : 'merge'
+    const result = studyDb.importFromFile(tempPath, strategy)
+    broadcastStudyUpdate()
+    broadcastDriveStatus()
+    return { canceled: false, found: true, ...result }
+  } finally {
+    if (fs.existsSync(tempPath)) {
+      fs.unlinkSync(tempPath)
+    }
+  }
+}
+
+async function startupCloudMerge() {
+  if (!driveSync || !driveSync.isConnected() || !driveSync.getStatus().autoSync) return
+  const tempPath = path.join(app.getPath('temp'), `pomo-pomo-startup-${Date.now()}.db`)
+  try {
+    const dl = await driveSync.syncDown(tempPath)
+    if (dl && dl.found) {
+      const merged = studyDb.importFromFile(tempPath, 'merge')
+      if (merged.sessionsImported > 0 || merged.sessionsUpdated > 0) {
+        broadcastStudyUpdate()
+      }
+    }
+    broadcastDriveStatus()
+  } catch (err) {
+    console.error('Startup Google Drive sync skipped:', err.message)
+    broadcastDriveStatus()
+  } finally {
+    if (fs.existsSync(tempPath)) {
+      try { fs.unlinkSync(tempPath) } catch {}
+    }
   }
 }
 
@@ -251,15 +355,26 @@ function createTray() {
 
 function registerIpc() {
   ipcMain.handle('study:record-progress', (_event, payload) => {
-    const res = studyDb.recordProgress(payload || {})
+    const p = payload || {}
+    const res = studyDb.recordProgress(p)
     broadcastStudyUpdate()
+    if ((Number(p.deltaSeconds) || 0) > 0 || p.completedPomodoro) {
+      hasPendingDriveUpload = true
+    }
+    if (p.completedPomodoro || p.sessionEnded) {
+      scheduleDriveAutoSync()
+    }
     return res
   })
 
   ipcMain.on('study:flush-sync', (event, payload) => {
     try {
-      const res = studyDb.recordProgress(payload || {})
+      const p = payload || {}
+      const res = studyDb.recordProgress(p)
       broadcastStudyUpdate()
+      if ((Number(p.deltaSeconds) || 0) > 0 || p.completedPomodoro) {
+        hasPendingDriveUpload = true
+      }
       event.returnValue = res
     } catch (err) {
       event.returnValue = { error: err.message }
@@ -321,6 +436,56 @@ function registerIpc() {
 
   ipcMain.handle('study:import-data', async () => {
     return importDataDialog()
+  })
+
+  ipcMain.handle('gdrive:get-status', () => {
+    return driveSync.getStatus()
+  })
+
+  ipcMain.handle('gdrive:save-credentials', (_event, creds) => {
+    const status = driveSync.saveCredentials(creds || {})
+    broadcastDriveStatus()
+    return status
+  })
+
+  ipcMain.handle('gdrive:connect', async (_event, creds) => {
+    const status = await driveSync.connect(creds || null)
+    broadcastDriveStatus()
+    return status
+  })
+
+  ipcMain.handle('gdrive:disconnect', () => {
+    const status = driveSync.disconnect()
+    broadcastDriveStatus()
+    return status
+  })
+
+  ipcMain.handle('gdrive:set-auto-sync', (_event, enabled) => {
+    const status = driveSync.setAutoSync(enabled)
+    broadcastDriveStatus()
+    return status
+  })
+
+  ipcMain.handle('gdrive:sync-up', async () => {
+    return runDriveUpload()
+  })
+
+  ipcMain.handle('gdrive:restore', async () => {
+    return syncFromDriveWithPrompt()
+  })
+
+  ipcMain.handle('gdrive:open-console', () => {
+    shell.openExternal('https://console.cloud.google.com/apis/credentials')
+    return true
+  })
+
+  ipcMain.handle('gdrive:open-drive-folder', () => {
+    const st = driveSync.getStatus()
+    const url = st.folderId
+      ? `https://drive.google.com/drive/folders/${encodeURIComponent(st.folderId)}`
+      : 'https://drive.google.com'
+    shell.openExternal(url)
+    return true
   })
 
   ipcMain.handle('app:quit', () => {
@@ -458,8 +623,31 @@ app.whenReady().then(async () => {
   studyDb = new StudyDB(dbPath)
   await studyDb.init()
 
+  driveSync = new GoogleDriveSync({
+    userDataDir: app.getPath('userData'),
+    bundledConfigPath: path.join(__dirname, 'gdrive-oauth.json')
+  })
+
   registerIpc()
   const primaryDisplay = screen.getPrimaryDisplay()
   createWindow(primaryDisplay)
   createTray()
+  startupCloudMerge()
+})
+
+app.on('before-quit', (event) => {
+  if (driveSyncTimer) {
+    clearTimeout(driveSyncTimer)
+    driveSyncTimer = null
+  }
+  if (!quitSyncStarted && hasPendingDriveUpload && driveSync && driveSync.isConnected() && driveSync.getStatus().autoSync) {
+    event.preventDefault()
+    quitSyncStarted = true
+    Promise.race([
+      runDriveUpload().catch(() => null),
+      new Promise((resolve) => setTimeout(resolve, 4000))
+    ]).finally(() => {
+      app.quit()
+    })
+  }
 })

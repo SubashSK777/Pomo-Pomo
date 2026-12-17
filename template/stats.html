@@ -235,6 +235,44 @@
 
       <!-- PAGE 4: BACKUP & SAVE LOCATION -->
       <section class="page-view" id="page_backup">
+        <div class="panel gdrive-panel">
+          <div class="panel-header gdrive-header">
+            <div>
+              <h2>Google Drive Cloud Sync</h2>
+              <p class="panel-sub" id="gdrive_sub">Store &amp; sync your study.db directly with My Drive / Pomo Pomo</p>
+            </div>
+            <span class="gdrive-pill" id="gdrive_badge">Disconnected</span>
+          </div>
+
+          <div id="gdrive_setup_box">
+            <div class="gdrive-inputs">
+              <input type="text" class="gdrive-input" id="gdrive_client_id" placeholder="Google OAuth Desktop Client ID (e.g. 12345...apps.googleusercontent.com)" autocomplete="off">
+              <input type="password" class="gdrive-input gdrive-secret" id="gdrive_client_secret" placeholder="Client Secret (optional)" autocomplete="off">
+            </div>
+            <div class="data-actions">
+              <button type="button" class="primary-action-btn" id="gdrive_connect_btn">Connect Google Drive</button>
+              <button type="button" class="action-btn" id="gdrive_console_btn">Get Client ID</button>
+              <span class="gdrive-hint">Enable Google Drive API → Create Desktop OAuth Client ID → Paste &amp; Connect</span>
+            </div>
+          </div>
+
+          <div id="gdrive_connected_box" hidden>
+            <div class="gdrive-meta-row">
+              <span class="gdrive-meta-text" id="gdrive_sync_meta">Synced folder: My Drive / Pomo Pomo / study.db</span>
+              <label class="gdrive-toggle">
+                <input type="checkbox" id="gdrive_autosync_chk" checked>
+                <span>Auto-sync after every session &amp; exit</span>
+              </label>
+            </div>
+            <div class="data-actions">
+              <button type="button" class="primary-action-btn" id="gdrive_sync_now_btn">Sync Now</button>
+              <button type="button" class="action-btn" id="gdrive_restore_btn">Restore from Drive</button>
+              <button type="button" class="action-btn" id="gdrive_open_btn">Open in Drive</button>
+              <button type="button" class="action-btn gdrive-disconnect-btn" id="gdrive_disconnect_btn">Disconnect</button>
+            </div>
+          </div>
+        </div>
+
         <div class="backup-grid">
           <div class="panel">
             <div class="panel-header">

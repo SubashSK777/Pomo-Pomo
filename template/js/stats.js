@@ -711,6 +711,157 @@ document.getElementById('reset_pos_btn').addEventListener('click', () => {
   showStatus('Floating timer snapped back to bottom-right.')
 })
 
+// Google Drive Cloud Sync controls
+function formatDriveSyncTime(iso) {
+  if (!iso) return 'Not synced yet'
+  try {
+    const dt = new Date(iso)
+    return `Last synced: ${dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, ${dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+  } catch {
+    return 'Synced'
+  }
+}
+
+function renderDriveStatus(status) {
+  if (!status) return
+  const badge = document.getElementById('gdrive_badge')
+  const setupBox = document.getElementById('gdrive_setup_box')
+  const connectedBox = document.getElementById('gdrive_connected_box')
+  const sub = document.getElementById('gdrive_sub')
+  const meta = document.getElementById('gdrive_sync_meta')
+  const autoChk = document.getElementById('gdrive_autosync_chk')
+  const clientInput = document.getElementById('gdrive_client_id')
+
+  if (badge) {
+    badge.classList.toggle('connected', Boolean(status.connected && !status.syncing))
+    badge.classList.toggle('syncing', Boolean(status.syncing))
+    if (status.syncing) {
+      badge.textContent = 'Syncing...'
+    } else if (status.connected) {
+      badge.textContent = status.email ? `Connected · ${status.email}` : 'Connected'
+    } else {
+      badge.textContent = 'Disconnected'
+    }
+  }
+
+  if (setupBox) setupBox.hidden = Boolean(status.connected)
+  if (connectedBox) connectedBox.hidden = !status.connected
+
+  if (clientInput && status.clientIdMasked && !clientInput.value && !status.isBundledClient) {
+    clientInput.placeholder = `Saved Client ID (${status.clientIdMasked})`
+  }
+  if (status.isBundledClient && clientInput) {
+    clientInput.placeholder = 'Pre-configured Google OAuth Client ready — click Connect'
+  }
+
+  if (sub) {
+    if (status.lastSyncError) {
+      sub.textContent = `Sync notice: ${status.lastSyncError}`
+    } else {
+      sub.textContent = `Folder: My Drive / ${status.folderName || 'Pomo Pomo'} / ${status.fileName || 'study.db'}`
+    }
+  }
+
+  if (meta) {
+    meta.textContent = formatDriveSyncTime(status.lastSyncAt)
+  }
+  if (autoChk) {
+    autoChk.checked = status.autoSync !== false
+  }
+}
+
+async function refreshDriveStatus() {
+  if (!window.pomotroAPI || !window.pomotroAPI.getDriveStatus) return
+  try {
+    const status = await window.pomotroAPI.getDriveStatus()
+    renderDriveStatus(status)
+  } catch (err) {
+    console.error('Failed to load Google Drive status:', err)
+  }
+}
+
+document.getElementById('gdrive_connect_btn').addEventListener('click', async () => {
+  const btn = document.getElementById('gdrive_connect_btn')
+  const clientId = document.getElementById('gdrive_client_id').value.trim()
+  const clientSecret = document.getElementById('gdrive_client_secret').value.trim()
+  btn.disabled = true
+  btn.textContent = 'Waiting for browser...'
+  try {
+    const payload = clientId ? { clientId, clientSecret } : null
+    const status = await window.pomotroAPI.connectDrive(payload)
+    renderDriveStatus(status)
+    showStatus(`Connected to Google Drive${status.email ? ` as ${status.email}` : ''}.`)
+  } catch (err) {
+    showStatus(`Google Drive connect failed: ${err.message}`, true)
+  } finally {
+    btn.disabled = false
+    btn.textContent = 'Connect Google Drive'
+  }
+})
+
+document.getElementById('gdrive_console_btn').addEventListener('click', () => {
+  window.pomotroAPI.openDriveConsole()
+})
+
+document.getElementById('gdrive_autosync_chk').addEventListener('change', async (e) => {
+  const status = await window.pomotroAPI.setDriveAutoSync(Boolean(e.target.checked))
+  renderDriveStatus(status)
+  showStatus(e.target.checked ? 'Google Drive auto-sync enabled.' : 'Google Drive auto-sync paused.')
+})
+
+document.getElementById('gdrive_sync_now_btn').addEventListener('click', async () => {
+  const btn = document.getElementById('gdrive_sync_now_btn')
+  btn.disabled = true
+  try {
+    const res = await window.pomotroAPI.syncDriveNow()
+    if (res && res.skipped) {
+      showStatus('Sync is already in progress.')
+    } else {
+      showStatus('Uploaded study.db to My Drive / Pomo Pomo.')
+    }
+    await refreshDriveStatus()
+  } catch (err) {
+    showStatus(`Google Drive sync failed: ${err.message}`, true)
+  } finally {
+    btn.disabled = false
+  }
+})
+
+document.getElementById('gdrive_restore_btn').addEventListener('click', async () => {
+  const btn = document.getElementById('gdrive_restore_btn')
+  btn.disabled = true
+  try {
+    const res = await window.pomotroAPI.restoreFromDrive()
+    if (res && res.found === false) {
+      showStatus('No study.db backup found in My Drive / Pomo Pomo yet.', true)
+    } else if (res && !res.canceled) {
+      showStatus(`Restored from Google Drive: ${res.sessionsImported} new sessions, ${res.sessionsUpdated} updated.`)
+      refreshSummary()
+    }
+    await refreshDriveStatus()
+  } catch (err) {
+    showStatus(`Google Drive restore failed: ${err.message}`, true)
+  } finally {
+    btn.disabled = false
+  }
+})
+
+document.getElementById('gdrive_open_btn').addEventListener('click', () => {
+  window.pomotroAPI.openDriveFolder()
+})
+
+document.getElementById('gdrive_disconnect_btn').addEventListener('click', async () => {
+  const status = await window.pomotroAPI.disconnectDrive()
+  renderDriveStatus(status)
+  showStatus('Disconnected from Google Drive (local study.db kept intact).')
+})
+
+if (window.pomotroAPI.onDriveStatusUpdated) {
+  window.pomotroAPI.onDriveStatusUpdated((status) => {
+    renderDriveStatus(status)
+  })
+}
+
 window.pomotroAPI.onStudyDataUpdated((payload) => {
   if (payload && payload.appearance) {
     applyAppearance(payload.appearance)
@@ -738,3 +889,4 @@ window.pomotroAPI.onStatsMaximizedChanged(updateMaxIcon)
 window.pomotroAPI.isStatsMaximized().then(updateMaxIcon).catch(() => {})
 
 refreshSummary()
+refreshDriveStatus()
