@@ -36,6 +36,7 @@
 - **Dual Timer Modes:** Switch between Pomodoro (`25m` focus / `5m` short break / `15m` long break) and Unlimited (`∞`) count-up mode with Play/Pause, Reset, and Skip Phase.
 - **Always-on-Top Floating Bar:** Draggable `300×36` timer bar that remembers its position and stays visible over fullscreen apps.
 - **Local SQLite Tracking (`study.db`):** Offline-first storage via `sql.js`, automatically saving sessions, streaks, and daily goal progress.
+- **Google Drive Cloud Sync:** Connect your Google account in one click to sync and restore `study.db` automatically (`My Drive / Pomo Pomo`) after every completed session or switch accounts anytime while keeping your local database intact.
 - **Daily Chart & Adaptive Heatmap:** View `7D` / `14D` / `30D` study breakdowns, recent sessions, and a streak heatmap that scales dynamically with the window width.
 - **Themes, Backup & Windows Installer:** Customize accent and progress themes, export/import `.json` or `.db` backups (Merge or Replace), choose your install and database folder in Setup, or run the standalone portable `.exe`.
 
@@ -45,8 +46,8 @@
 
 Grab the latest builds from **[GitHub Releases](https://github.com/SubashSK777/Pomo-Pomo/releases/latest)**:
 
-- **`Pomo-Pomo-v1.0.1-Setup.exe`** — Full Windows installer (choose installation folder & database location, with clean uninstall options)
-- **`Pomo-Pomo-v1.0.1-Portable.exe`** — Standalone portable executable (no installation required)
+- **`Pomo-Pomo-v1.1.1-Setup.exe`** — Full Windows installer (choose installation folder & database location, with clean uninstall options)
+- **`Pomo-Pomo-v1.1.1-Portable.exe`** — Standalone portable executable (no installation required)
 
 ---
 
@@ -57,6 +58,7 @@ Pomo-Pomo
 ├── main.js                # Electron main process, window management, tray & IPC
 ├── preload.js             # contextBridge API
 ├── db.js                  # SQLite database, streak calculation & export/import
+├── gdrive.js              # Google Drive OAuth sync & cloud backup client
 ├── build/                 # NSIS installer script & setup icons
 ├── icon.png / icon.ico    # App icons
 └── template/
