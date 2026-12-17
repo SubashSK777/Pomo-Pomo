@@ -29,6 +29,10 @@
 > Always within glance. Never in the way.
 
 <p align="center">
+  <img src="assets/pomo-pomo-demo.gif" width="780" alt="Pomo Pomo Live Walkthrough" />
+</p>
+
+<p align="center">
   <img src="assets/preview-timer.png" width="780" alt="Pomo Pomo Timer Modes" />
 </p>
 
@@ -69,10 +73,20 @@
 
 Grab the latest edition from **[pomo-pomo-app.vercel.app](https://pomo-pomo-app.vercel.app)** or **[GitHub Releases](https://github.com/SubashSK777/Pomo-Pomo/releases/latest)**:
 
-| Edition | Download |
+| Edition | Install |
 | :--- | :--- |
 | **Windows Installer** | [`Pomo-Pomo-v1.1.2-Setup.exe`](https://github.com/SubashSK777/Pomo-Pomo/releases/download/v1.1.2/Pomo-Pomo-v1.1.2-Setup.exe) |
 | **Portable App** | [`Pomo-Pomo-v1.1.2-Portable.exe`](https://github.com/SubashSK777/Pomo-Pomo/releases/download/v1.1.2/Pomo-Pomo-v1.1.2-Portable.exe) |
+
+<details>
+<summary><strong>Install with Scoop</strong></summary>
+
+```powershell
+scoop bucket add pomo-pomo https://github.com/SubashSK777/Pomo-Pomo
+scoop install pomo-pomo
+```
+
+</details>
 
 <details>
 <summary><strong>Build from source</strong></summary>

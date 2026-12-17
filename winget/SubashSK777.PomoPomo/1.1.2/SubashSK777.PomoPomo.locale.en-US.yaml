@@ -1,0 +1,24 @@
+PackageIdentifier: SubashSK777.PomoPomo
+PackageVersion: 1.1.2
+PackageLocale: en-US
+Publisher: Subash Kumar K
+PublisherUrl: https://github.com/SubashSK777
+PublisherSupportUrl: https://github.com/SubashSK777/Pomo-Pomo/issues
+Author: Subash Kumar K
+PackageName: Pomo Pomo
+PackageUrl: https://pomo-pomo-app.vercel.app
+License: ISC
+LicenseUrl: https://github.com/SubashSK777/Pomo-Pomo/blob/main/LICENSE
+ShortDescription: An unobtrusive desktop focus timer crafted for deep work, daily clarity, and Google Drive continuity.
+Description: |-
+  Pomo Pomo is an unobtrusive always-on-top Windows focus capsule paired with Focus Studio for daily study goals, streak heatmaps, theme glow customization, and automatic Google Drive sync.
+Moniker: pomo-pomo
+Tags:
+  - pomodoro
+  - focus-timer
+  - productivity
+  - study-timer
+  - streak-tracker
+ReleaseNotesUrl: https://github.com/SubashSK777/Pomo-Pomo/releases/tag/v1.1.2
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

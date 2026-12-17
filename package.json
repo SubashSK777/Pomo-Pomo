@@ -37,7 +37,9 @@
       "template/**/*",
       "!assets/**",
       "!build/**",
-      "!website/**"
+      "!website/**",
+      "!bucket/**",
+      "!winget/**"
     ],
     "win": {
       "icon": "icon.ico",
