@@ -3,170 +3,184 @@ const SM_BREAK_TIME = 5 * 60
 const LG_BREAK_TIME = 15 * 60
 const MAX_TOUR = 4
 const FLUSH_INTERVAL_SECONDS = 5
-const RING_CIRCUMFERENCE = 94.25
-
-const PLAY_ICON = `<svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>`
-const PAUSE_ICON = `<svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>`
 
 let mode = 'pomodoro' // 'pomodoro' | 'unlimited'
 let playing = false
+let pomoPhase = 'focus' // 'focus' | 'break'
+let pomoElapsed = 0
+let unlimitedElapsed = 0
+let curTour = 1
+
+let unsavedSeconds = 0
+let activeSessionId = null
+let sessionStartedAt = null
 let tickTimer = null
 let lastTickMs = 0
 let msAccum = 0
 
-// Pomodoro state
-let pomoPhase = 'focus' // 'focus' | 'break'
-let pomoElapsed = 0
-let curTour = 0
+let soundEnabled = true
+let soundPreset = 'crystal'
+let soundVolume = 72
 
-// Unlimited state
-let unlimitedElapsed = 0
-
-// Persistence state
-let activeSessionId = null
-let sessionStartedAt = null
-let unsavedSeconds = 0
-let flushInFlight = false
-let dbTodaySeconds = 0
-let currentStreak = 0
-
-const widgetShell = document.getElementById('widget-shell')
+const widgetShell = document.getElementById('widget_shell')
+const widgetPill = document.getElementById('widget_pill')
+const playIcon = document.getElementById('play_icon')
+const pauseIcon = document.getElementById('pause_icon')
 const actBtn = document.getElementById('act_btn')
 const resetBtn = document.getElementById('reset_btn')
 const skipBreakBtn = document.getElementById('skip_break_btn')
-const modePomoBtn = document.getElementById('mode_pomodoro')
+const modePomoBtn = document.getElementById('mode_pomo')
 const modeUnlimBtn = document.getElementById('mode_unlimited')
 const statsBtn = document.getElementById('stats_btn')
 const exitBtn = document.getElementById('exit_btn')
 const neonTrack = document.getElementById('neon_track')
-const progBar = document.getElementById('prog-bar')
-const ringProg = document.getElementById('ring_prog')
+const progBar = document.getElementById('prog_bar')
+const stateBadge = document.getElementById('state_badge')
+
+function setText(id, txt) {
+  const el = document.getElementById(id)
+  if (el) el.textContent = txt
+}
+
+function formatTimer(totalSec) {
+  const sec = Math.max(0, Math.floor(totalSec))
+  const hours = Math.floor(sec / 3600)
+  const mins = Math.floor((sec % 3600) / 60)
+  const rem = sec % 60
+  if (hours > 0) {
+    return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`
+  }
+  return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`
+}
+
+function hexToRgbTriplet(hex) {
+  const clean = String(hex || '').replace('#', '').trim()
+  if (clean.length === 3) {
+    const r = parseInt(clean[0] + clean[0], 16)
+    const g = parseInt(clean[1] + clean[1], 16)
+    const b = parseInt(clean[2] + clean[2], 16)
+    if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) return `${r}, ${g}, ${b}`
+  }
+  if (clean.length === 6) {
+    const r = parseInt(clean.slice(0, 2), 16)
+    const g = parseInt(clean.slice(2, 4), 16)
+    const b = parseInt(clean.slice(4, 6), 16)
+    if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) return `${r}, ${g}, ${b}`
+  }
+  return '244, 63, 94'
+}
 
 function applyAppearance(appearance) {
   if (!appearance) return
   if (appearance.neonColor) {
     document.documentElement.style.setProperty('--neon-color', appearance.neonColor)
+    document.documentElement.style.setProperty('--neon-rgb', hexToRgbTriplet(appearance.neonColor))
   }
   if (appearance.breakNeonColor) {
     document.documentElement.style.setProperty('--break-neon-color', appearance.breakNeonColor)
+    document.documentElement.style.setProperty('--break-rgb', hexToRgbTriplet(appearance.breakNeonColor))
+  }
+  if (typeof appearance.soundEnabled === 'boolean') {
+    soundEnabled = appearance.soundEnabled
+  }
+  if (appearance.soundPreset) {
+    soundPreset = appearance.soundPreset
+  }
+  if (typeof appearance.soundVolume === 'number') {
+    soundVolume = appearance.soundVolume
   }
 }
 
-function getBreakDuration() {
-  return (curTour > 0 && curTour % MAX_TOUR === 0) ? LG_BREAK_TIME : SM_BREAK_TIME
+function playEndChime(phase) {
+  if (!soundEnabled || !window.PomoSound) return
+  try {
+    window.PomoSound.playTimerEnd(soundPreset, soundVolume, phase)
+  } catch (err) {
+    console.error('Failed to play timer end sound:', err)
+  }
 }
 
 function updateDisplay() {
-  const liveTotal = dbTodaySeconds + unsavedSeconds
-  setText('today_total', formatDurationShort(liveTotal))
-
-  const streakBadge = document.getElementById('streak_badge')
-  const displayStreak = (liveTotal > 0 && currentStreak === 0) ? 1 : currentStreak
-  streakBadge.textContent = `${displayStreak}d`
-  streakBadge.classList.toggle('has-streak', displayStreak > 0)
-
   modePomoBtn.classList.toggle('active', mode === 'pomodoro')
   modeUnlimBtn.classList.toggle('active', mode === 'unlimited')
 
-  actBtn.innerHTML = playing ? PAUSE_ICON : PLAY_ICON
-  actBtn.classList.toggle('playing', playing)
-  actBtn.classList.toggle('unlimited-active', playing && mode === 'unlimited')
-
   const isBreak = mode === 'pomodoro' && pomoPhase === 'break'
+  const isFlow = mode === 'unlimited'
+
   widgetShell.classList.toggle('is-break', isBreak)
-  widgetShell.classList.toggle('is-unlimited', mode === 'unlimited')
+  widgetShell.classList.toggle('is-unlimited', isFlow)
+  widgetShell.classList.toggle('is-playing', playing)
 
   if (mode === 'pomodoro') {
     neonTrack.hidden = false
     skipBreakBtn.hidden = !isBreak
-    skipBreakBtn.title = 'Skip rest & start next focus'
-    const hasProgress = pomoElapsed > 0 || pomoPhase === 'break' || curTour > 0
-    resetBtn.disabled = !hasProgress && !playing
 
-    if (pomoPhase === 'focus') {
+    if (!isBreak) {
       const remaining = Math.max(0, TOUR_TIME - pomoElapsed)
       setText('time', formatTimer(remaining))
-      setText('period_expl', playing ? 'FOCUS' : (pomoElapsed > 0 ? 'PAUSED' : 'POMO'))
-      setText('period_detail', `${curTour}/${MAX_TOUR}`)
-      const ratio = Math.min(1, Math.max(0, pomoElapsed / TOUR_TIME))
-      progBar.classList.remove('progress-bar-break')
-      progBar.style.width = `${ratio * 100}%`
-      if (ringProg) {
-        ringProg.style.strokeDashoffset = `${RING_CIRCUMFERENCE * (1 - ratio)}`
-      }
+      stateBadge.textContent = 'FOCUS'
+      actBtn.title = playing ? 'Pause Focus' : 'Start Focus'
+
+      const pct = Math.min(100, Math.max(0, (pomoElapsed / TOUR_TIME) * 100))
+      progBar.style.width = `${pct.toFixed(2)}%`
     } else {
-      const breakTotal = getBreakDuration()
+      const breakTotal = (curTour % MAX_TOUR === 0) ? LG_BREAK_TIME : SM_BREAK_TIME
       const remaining = Math.max(0, breakTotal - pomoElapsed)
       setText('time', formatTimer(remaining))
-      setText('period_expl', (curTour % MAX_TOUR === 0) ? 'L.BREAK' : 'BREAK')
-      setText('period_detail', `${curTour}/${MAX_TOUR}`)
-      progBar.classList.add('progress-bar-break')
-      const ratio = Math.max(0, 1 - pomoElapsed / breakTotal)
-      progBar.style.width = `${ratio * 100}%`
-      if (ringProg) {
-        ringProg.style.strokeDashoffset = `${RING_CIRCUMFERENCE * (1 - ratio)}`
-      }
+      stateBadge.textContent = 'RELAX'
+      actBtn.title = playing ? 'Pause Relax' : 'Start Relax'
+
+      const pct = Math.min(100, Math.max(0, (pomoElapsed / breakTotal) * 100))
+      progBar.style.width = `${pct.toFixed(2)}%`
     }
   } else {
-    // No bottom progress bar or ring arc in Unlimited Flow mode
     neonTrack.hidden = true
-    progBar.classList.remove('progress-bar-break')
-    progBar.style.width = '0%'
-    if (ringProg) {
-      ringProg.style.strokeDashoffset = `${RING_CIRCUMFERENCE}`
-    }
     skipBreakBtn.hidden = true
-    resetBtn.disabled = unlimitedElapsed === 0 && !playing
+    progBar.style.width = '0%'
 
     setText('time', formatTimer(unlimitedElapsed))
-    setText('period_expl', playing ? 'FLOW' : (unlimitedElapsed > 0 ? 'PAUSED' : 'FLOW'))
-    setText('period_detail', '∞')
+    stateBadge.textContent = 'FLOW'
+    actBtn.title = playing ? 'Pause Flow' : 'Start Flow'
+  }
+}
+
+function buildPayload(completedPomodoro, sessionEnded) {
+  return {
+    deltaSeconds: unsavedSeconds,
+    mode,
+    sessionId: activeSessionId,
+    startedAt: sessionStartedAt,
+    endedAt: new Date().toISOString(),
+    completedPomodoro: Boolean(completedPomodoro),
+    sessionEnded: Boolean(sessionEnded)
   }
 }
 
 async function flushProgress(completedPomodoro = false, sessionEnded = false) {
-  const hasSessionActivity = unsavedSeconds > 0 || completedPomodoro || (sessionEnded && Boolean(activeSessionId))
-  if (!hasSessionActivity) return
-  if (flushInFlight) return
+  if (unsavedSeconds <= 0 && !completedPomodoro && !sessionEnded) return
+  if (mode === 'pomodoro' && pomoPhase === 'break' && !completedPomodoro) return
 
-  const delta = unsavedSeconds
+  const payload = buildPayload(completedPomodoro, sessionEnded)
   unsavedSeconds = 0
-  flushInFlight = true
 
   try {
-    const res = await window.pomotroAPI.recordProgress({
-      sessionId: activeSessionId,
-      mode,
-      deltaSeconds: delta,
-      completedPomodoro,
-      sessionEnded,
-      startedAt: sessionStartedAt
-    })
-    if (res) {
-      if (res.sessionId) activeSessionId = res.sessionId
-      if (res.today) dbTodaySeconds = Number(res.today.total_seconds) || 0
+    const res = await window.pomotroAPI.recordProgress(payload)
+    if (res && res.sessionId && !activeSessionId) {
+      activeSessionId = res.sessionId
     }
   } catch (err) {
-    unsavedSeconds += delta
-    console.error('Failed to flush study progress:', err)
-  } finally {
-    flushInFlight = false
-    updateDisplay()
+    console.error('Failed to record progress:', err)
   }
 }
 
 function flushProgressSync() {
   if (unsavedSeconds <= 0) return
-  const delta = unsavedSeconds
+  if (mode === 'pomodoro' && pomoPhase === 'break') return
+
+  const payload = buildPayload(false, true)
   unsavedSeconds = 0
   try {
-    window.pomotroAPI.flushSync({
-      sessionId: activeSessionId,
-      mode,
-      deltaSeconds: delta,
-      completedPomodoro: false,
-      startedAt: sessionStartedAt
-    })
+    window.pomotroAPI.flushSync(payload)
   } catch (err) {
     console.error('Sync flush failed:', err)
   }
@@ -177,11 +191,9 @@ function advanceOneSecond() {
     if (pomoPhase === 'focus') {
       pomoElapsed++
       unsavedSeconds++
-      if (!sessionStartedAt) {
-        sessionStartedAt = new Date(Date.now() - 1000).toISOString()
-      }
 
       if (pomoElapsed >= TOUR_TIME) {
+        playEndChime('focus')
         curTour++
         pomoPhase = 'break'
         pomoElapsed = 0
@@ -189,26 +201,24 @@ function advanceOneSecond() {
         activeSessionId = null
         sessionStartedAt = null
       } else if (unsavedSeconds >= FLUSH_INTERVAL_SECONDS) {
-        flushProgress(false)
+        flushProgress(false, false)
       }
     } else {
+      const breakTotal = (curTour % MAX_TOUR === 0) ? LG_BREAK_TIME : SM_BREAK_TIME
       pomoElapsed++
-      const breakTotal = getBreakDuration()
       if (pomoElapsed >= breakTotal) {
+        playEndChime('break')
         pomoPhase = 'focus'
         pomoElapsed = 0
         activeSessionId = null
-        sessionStartedAt = null
+        sessionStartedAt = new Date().toISOString()
       }
     }
   } else {
     unlimitedElapsed++
     unsavedSeconds++
-    if (!sessionStartedAt) {
-      sessionStartedAt = new Date(Date.now() - 1000).toISOString()
-    }
     if (unsavedSeconds >= FLUSH_INTERVAL_SECONDS) {
-      flushProgress(false)
+      flushProgress(false, false)
     }
   }
 }
@@ -216,21 +226,20 @@ function advanceOneSecond() {
 function onTick() {
   if (!playing) return
   const now = Date.now()
-  let deltaMs = now - lastTickMs
+  const dt = now - lastTickMs
   lastTickMs = now
 
-  if (deltaMs < 0 || deltaMs > 5000) {
-    deltaMs = 0
-  }
-
-  msAccum += deltaMs
-  let ticked = false
+  msAccum += dt
+  let changed = false
   while (msAccum >= 1000) {
     msAccum -= 1000
     advanceOneSecond()
-    ticked = true
+    changed = true
   }
-  if (ticked) updateDisplay()
+
+  if (changed) {
+    updateDisplay()
+  }
 }
 
 function startTimer() {
@@ -255,8 +264,8 @@ async function pauseTimer() {
     tickTimer = null
   }
   msAccum = 0
-  await flushProgress(false, true)
   updateDisplay()
+  await flushProgress(false, true)
 }
 
 async function resetTimer() {
@@ -274,20 +283,11 @@ async function resetTimer() {
 }
 
 async function skipPhase() {
-  if (mode !== 'pomodoro') return
-  if (pomoPhase === 'focus') {
-    await flushProgress(false, true)
-    curTour++
-    pomoPhase = 'break'
-    pomoElapsed = 0
-    activeSessionId = null
-    sessionStartedAt = null
-  } else {
-    pomoPhase = 'focus'
-    pomoElapsed = 0
-    activeSessionId = null
-    sessionStartedAt = playing ? new Date().toISOString() : null
-  }
+  if (mode !== 'pomodoro' || pomoPhase !== 'break') return
+  pomoPhase = 'focus'
+  pomoElapsed = 0
+  activeSessionId = null
+  sessionStartedAt = playing ? new Date().toISOString() : null
   if (playing) {
     lastTickMs = Date.now()
     msAccum = 0
@@ -309,6 +309,76 @@ async function switchMode(nextMode) {
   }
 }
 
+// Smooth Detached Hover Reveal + Windows Cursor Guard
+let hoverGuardTimer = null
+
+function setHovered(active) {
+  widgetShell.classList.toggle('is-hovered', active)
+  if (active) {
+    if (!hoverGuardTimer) {
+      hoverGuardTimer = setInterval(async () => {
+        if (isDragging) return
+        try {
+          const inside = await window.pomotroAPI.isCursorInsideWidget()
+          if (!inside) setHovered(false)
+        } catch {
+          setHovered(false)
+        }
+      }, 140)
+    }
+  } else if (hoverGuardTimer) {
+    clearInterval(hoverGuardTimer)
+    hoverGuardTimer = null
+  }
+}
+
+widgetShell.addEventListener('mouseenter', () => setHovered(true))
+widgetShell.addEventListener('mouseleave', () => {
+  if (!isDragging) setHovered(false)
+})
+window.addEventListener('blur', () => {
+  if (!isDragging) setHovered(false)
+})
+
+// Smooth Main-Process Cursor Dragging (zero DPI twitching, keeps hover active)
+let isDragging = false
+
+widgetPill.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return
+  if (e.target.closest('button') || e.target.closest('.mode-switch')) return
+
+  isDragging = true
+  widgetShell.classList.add('is-dragging')
+  try {
+    widgetPill.setPointerCapture(e.pointerId)
+  } catch {
+    // Ignore pointer capture errors
+  }
+  window.pomotroAPI.startWidgetDrag()
+})
+
+function endDrag(e) {
+  if (!isDragging) return
+  isDragging = false
+  widgetShell.classList.remove('is-dragging')
+  if (e && e.pointerId !== undefined) {
+    try {
+      if (widgetPill.hasPointerCapture(e.pointerId)) {
+        widgetPill.releasePointerCapture(e.pointerId)
+      }
+    } catch {
+      // Ignore release errors
+    }
+  }
+  window.pomotroAPI.endWidgetDrag()
+}
+
+widgetPill.addEventListener('pointerup', endDrag)
+widgetPill.addEventListener('pointercancel', endDrag)
+widgetPill.addEventListener('lostpointercapture', endDrag)
+window.addEventListener('blur', () => endDrag())
+
+// Control Listeners
 actBtn.addEventListener('click', () => {
   if (playing) {
     pauseTimer()
@@ -327,7 +397,7 @@ skipBreakBtn.addEventListener('click', () => {
 
 modePomoBtn.addEventListener('click', () => switchMode('pomodoro'))
 modeUnlimBtn.addEventListener('click', () => switchMode('unlimited'))
-statsBtn.addEventListener('click', () => window.pomotroAPI.toggleStatsWindow())
+statsBtn.addEventListener('click', () => window.pomotroAPI.openStatsWindow())
 exitBtn.addEventListener('click', async () => {
   await pauseTimer()
   await flushProgress(false, true)
@@ -339,14 +409,11 @@ window.addEventListener('beforeunload', () => {
 })
 
 window.pomotroAPI.onStudyDataUpdated((payload) => {
-  if (payload && payload.today) {
-    dbTodaySeconds = Number(payload.today.total_seconds) || 0
-  }
-  if (payload && typeof payload.currentStreak === 'number') {
-    currentStreak = payload.currentStreak
-  }
   if (payload && payload.appearance) {
     applyAppearance(payload.appearance)
+  }
+  if (payload && payload.activeTask) {
+    widgetPill.title = payload.activeTask.title ? `Focusing on: ${payload.activeTask.title}` : ''
   }
   updateDisplay()
 })
@@ -355,26 +422,27 @@ async function initWidget() {
   try {
     const info = await window.pomotroAPI.getTodayStats()
     if (info) {
-      dbTodaySeconds = Number(info.today?.total_seconds) || 0
-      currentStreak = Number(info.currentStreak) || 0
       if (info.lastMode === 'unlimited' || info.lastMode === 'pomodoro') {
         mode = info.lastMode
       }
       if (info.appearance) {
         applyAppearance(info.appearance)
       }
+      if (info.activeTask && info.activeTask.title) {
+        widgetPill.title = `Focusing on: ${info.activeTask.title}`
+      }
     }
   } catch (err) {
-    console.error('Failed to load initial stats:', err)
+    console.error('Failed to load initial widget settings:', err)
   }
 
-  // Brief neon startup sweep in Pomodoro mode
+  // Subtle startup edge sweep in Pomodoro mode
   if (mode === 'pomodoro') {
     progBar.style.width = '100%'
     setTimeout(() => {
       progBar.style.width = '0%'
       updateDisplay()
-    }, 500)
+    }, 450)
   } else {
     updateDisplay()
   }

@@ -154,9 +154,8 @@
 })()
 
 // Interactive Capsule Timer Simulator
-const PLAY_SVG = `<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`
-const PAUSE_SVG = `<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>`
-const RING_CIRC = 94.25
+const PLAY_SVG = `<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`
+const PAUSE_SVG = `<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>`
 
 const capsule = document.getElementById('demo_capsule')
 const playBtn = document.getElementById('demo_play_btn')
@@ -164,11 +163,8 @@ const resetBtn = document.getElementById('demo_reset_btn')
 const skipBtn = document.getElementById('demo_skip_btn')
 const timeEl = document.getElementById('demo_time')
 const phaseEl = document.getElementById('demo_phase_label')
-const cycleEl = document.getElementById('demo_cycle_label')
-const todayEl = document.getElementById('demo_today_label')
 const trackEl = document.getElementById('demo_track')
 const barEl = document.getElementById('demo_bar')
-const ringEl = document.getElementById('demo_ring_prog')
 const pomoBtn = document.getElementById('demo_mode_pomo')
 const flowBtn = document.getElementById('demo_mode_flow')
 
@@ -199,28 +195,20 @@ function renderDemo() {
     trackEl.hidden = false
     const ratio = 1 - remainingSec / (25 * 60)
     barEl.style.width = `${Math.max(5, Math.min(100, ratio * 100))}%`
-    ringEl.style.strokeDashoffset = `${RING_CIRC * (1 - ratio)}`
     timeEl.textContent = fmtClock(remainingSec)
-    phaseEl.textContent = running ? 'FOCUS' : 'PAUSED'
-    cycleEl.textContent = '1/4'
-    todayEl.textContent = '1h 25m'
+    phaseEl.textContent = 'FOCUS'
   } else if (state === 'break') {
     skipBtn.hidden = false
     trackEl.hidden = false
     const ratio = remainingSec / (5 * 60)
     barEl.style.width = `${Math.max(5, Math.min(100, ratio * 100))}%`
-    ringEl.style.strokeDashoffset = `${RING_CIRC * (1 - ratio)}`
     timeEl.textContent = fmtClock(remainingSec)
-    phaseEl.textContent = 'BREAK'
-    cycleEl.textContent = '1/4'
-    todayEl.textContent = '1h 50m'
+    phaseEl.textContent = 'RELAX'
   } else {
     skipBtn.hidden = true
     trackEl.hidden = true
     timeEl.textContent = fmtClock(flowSec)
-    phaseEl.textContent = running ? 'FLOW' : 'PAUSED'
-    cycleEl.textContent = '∞'
-    todayEl.textContent = '2h 32m'
+    phaseEl.textContent = 'FLOW'
   }
 }
 
@@ -228,7 +216,7 @@ function applyPreset(next) {
   state = next
   running = true
   if (next === 'focus') remainingSec = 18 * 60 + 42
-  else if (next === 'break') remainingSec = 2 * 60 + 54
+  else if (next === 'break') remainingSec = 4 * 60 + 12
   else flowSec = 42 * 60 + 18
   renderDemo()
 }
@@ -264,7 +252,9 @@ renderDemo()
 // Focus Studio screenshot tabs
 const SHOTS = {
   overview: { src: 'assets/preview-overview.png', alt: 'Pomo Pomo Focus Studio — Daily Clarity' },
+  tasks: { src: 'assets/preview-tasks.png', alt: 'Pomo Pomo Focus Studio — Google Tasks' },
   streak: { src: 'assets/preview-streak.png', alt: 'Pomo Pomo Focus Studio — Living Streaks' },
+  appearance: { src: 'assets/preview-appearance.png', alt: 'Pomo Pomo Focus Studio — Glow & Chimes' },
   backup: { src: 'assets/preview-backup.png', alt: 'Pomo Pomo Focus Studio — Cloud Continuity' }
 }
 

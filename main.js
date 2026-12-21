@@ -16,7 +16,41 @@ let driveSyncTimer = null
 let quitSyncStarted = false
 
 const WIDGET_WIDTH = 368
-const WIDGET_HEIGHT = 44
+const WIDGET_HEIGHT = 48
+let dragInterval = null
+
+function stopCursorDrag() {
+  if (dragInterval) {
+    clearInterval(dragInterval)
+    dragInterval = null
+  }
+}
+
+function startCursorDrag(win, fixedSize = null) {
+  if (!win || win.isDestroyed()) return
+  stopCursorDrag()
+  const startCursor = screen.getCursorScreenPoint()
+  const startBounds = win.getBounds()
+  const w = fixedSize ? fixedSize.width : startBounds.width
+  const h = fixedSize ? fixedSize.height : startBounds.height
+  let lastX = startBounds.x
+  let lastY = startBounds.y
+
+  dragInterval = setInterval(() => {
+    if (!win || win.isDestroyed()) {
+      stopCursorDrag()
+      return
+    }
+    const cur = screen.getCursorScreenPoint()
+    const nextX = Math.round(startBounds.x + (cur.x - startCursor.x))
+    const nextY = Math.round(startBounds.y + (cur.y - startCursor.y))
+    if (nextX !== lastX || nextY !== lastY) {
+      lastX = nextX
+      lastY = nextY
+      win.setBounds({ x: nextX, y: nextY, width: w, height: h })
+    }
+  }, 12)
+}
 
 const gotTheLock = app.requestSingleInstanceLock()
 if (!gotTheLock) {
@@ -38,7 +72,8 @@ function broadcastStudyUpdate() {
     currentStreak: summary.currentStreak,
     longestStreak: summary.longestStreak,
     dailyGoalMinutes: summary.dailyGoalMinutes,
-    appearance: summary.appearance
+    appearance: summary.appearance,
+    activeTask: summary.activeTask
   }
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('study-data-updated', payload)
@@ -159,9 +194,9 @@ function getInitialWidgetBounds(display) {
   const defaults = getDefaultWidgetBounds(display)
   if (!studyDb) return defaults
 
-  // Migrate legacy corner coordinates once to the top-center placement
-  if (!studyDb.getSetting('widget_top_center_v112', '')) {
-    studyDb.setSetting('widget_top_center_v112', '1')
+  // Migrate legacy corner coordinates once to the centered slim placement
+  if (!studyDb.getSetting('widget_top_center_v120', '')) {
+    studyDb.setSetting('widget_top_center_v120', '1')
     studyDb.setSetting('widget_x', String(defaults.x))
     studyDb.setSetting('widget_y', String(defaults.y))
     return defaults
@@ -207,6 +242,10 @@ function createWindow(display) {
     height: WIDGET_HEIGHT,
     transparent: true,
     frame: false,
+    thickFrame: false,
+    hasShadow: false,
+    roundedCorners: false,
+    backgroundColor: '#00000000',
     resizable: false,
     alwaysOnTop: true,
     x,
@@ -235,6 +274,10 @@ function createWindow(display) {
 
   mainWindow.on('closed', () => {
     mainWindow = null
+    if (dragInterval) {
+      clearInterval(dragInterval)
+      dragInterval = null
+    }
     if (keepOnTopInterval) {
       clearInterval(keepOnTopInterval)
       keepOnTopInterval = null
@@ -274,20 +317,21 @@ function openStatsWindow() {
 
   const display = screen.getPrimaryDisplay()
   const { width: screenWidth, height: screenHeight } = display.workAreaSize
-  const width = Math.min(784, Math.max(660, screenWidth - 40))
-  const height = Math.min(626, Math.max(560, screenHeight - 50))
+  const width = Math.min(848, Math.max(720, screenWidth - 40))
+  const height = Math.min(640, Math.max(570, screenHeight - 50))
   const x = Math.max(16, Math.round((screenWidth - width) / 2))
   const y = Math.max(16, Math.round((screenHeight - height) / 2))
 
   statsWindow = new BrowserWindow({
     width,
     height,
-    minWidth: 660,
-    minHeight: 560,
+    minWidth: 720,
+    minHeight: 570,
     x,
     y,
     transparent: true,
     frame: false,
+    thickFrame: false,
     hasShadow: false,
     title: 'Pomo Pomo — Focus Studio',
     icon: path.join(__dirname, 'icon.png'),
@@ -405,7 +449,8 @@ function registerIpc() {
       longestStreak: summary.longestStreak,
       dailyGoalMinutes: summary.dailyGoalMinutes,
       lastMode: summary.lastMode,
-      appearance: summary.appearance
+      appearance: summary.appearance,
+      activeTask: summary.activeTask
     }
   })
 
@@ -439,6 +484,35 @@ function registerIpc() {
   ipcMain.handle('ui:reset-position', () => {
     resetWidgetPosition()
     return true
+  })
+
+  ipcMain.on('widget:drag-start', () => {
+    startCursorDrag(mainWindow, { width: WIDGET_WIDTH, height: WIDGET_HEIGHT })
+  })
+
+  ipcMain.on('widget:drag-end', () => {
+    stopCursorDrag()
+    if (mainWindow && !mainWindow.isDestroyed() && studyDb) {
+      const b = mainWindow.getBounds()
+      studyDb.setSetting('widget_x', String(b.x))
+      studyDb.setSetting('widget_y', String(b.y))
+    }
+  })
+
+  ipcMain.on('stats:drag-start', () => {
+    if (!statsWindow || statsWindow.isDestroyed() || statsWindow.isMaximized()) return
+    startCursorDrag(statsWindow)
+  })
+
+  ipcMain.on('stats:drag-end', () => {
+    stopCursorDrag()
+  })
+
+  ipcMain.handle('widget:is-cursor-inside', () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return false
+    const cursor = screen.getCursorScreenPoint()
+    const b = mainWindow.getBounds()
+    return cursor.x >= b.x && cursor.x <= b.x + b.width && cursor.y >= b.y && cursor.y <= b.y + b.height
   })
 
   ipcMain.handle('shell:open-db-folder', () => {
@@ -502,6 +576,47 @@ function registerIpc() {
       : 'https://drive.google.com'
     shell.openExternal(url)
     return true
+  })
+
+  ipcMain.handle('gtasks:list-lists', async () => {
+    return driveSync.getTaskLists()
+  })
+
+  ipcMain.handle('gtasks:list-tasks', async (_event, payload = {}) => {
+    return driveSync.getTasks(payload.listId || '@default', payload.showCompleted !== false)
+  })
+
+  ipcMain.handle('gtasks:create-task', async (_event, payload = {}) => {
+    return driveSync.createTask(payload.listId || '@default', {
+      title: payload.title || '',
+      notes: payload.notes || ''
+    })
+  })
+
+  ipcMain.handle('gtasks:toggle-task', async (_event, payload = {}) => {
+    const updated = await driveSync.updateTaskStatus(
+      payload.listId || '@default',
+      payload.taskId,
+      Boolean(payload.completed)
+    )
+    if (Boolean(payload.completed) && studyDb.getSetting('active_task_id', '') === payload.taskId) {
+      studyDb.setSetting('active_task_id', '')
+      studyDb.setSetting('active_task_title', '')
+      broadcastStudyUpdate()
+    }
+    return updated
+  })
+
+  ipcMain.handle('gtasks:set-active', (_event, payload = {}) => {
+    studyDb.setSetting('active_task_list_id', String(payload.listId || '@default'))
+    studyDb.setSetting('active_task_id', String(payload.id || ''))
+    studyDb.setSetting('active_task_title', String(payload.title || ''))
+    broadcastStudyUpdate()
+    return {
+      listId: studyDb.getSetting('active_task_list_id', '@default'),
+      id: studyDb.getSetting('active_task_id', ''),
+      title: studyDb.getSetting('active_task_title', '')
+    }
   })
 
   ipcMain.handle('app:quit', () => {

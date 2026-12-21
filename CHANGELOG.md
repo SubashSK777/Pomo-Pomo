@@ -4,6 +4,16 @@ All notable changes to **Pomo Pomo** are documented in this file.
 
 ---
 
+## [v2.0.0] — 2026-12-21
+
+### Matte Liquid Capsule, Google Tasks & Timer Chimes
+- **Matte Liquid Capsule Redesign:** Streamlined the floating bar (`368×48`) into a pure matte dark obsidian capsule (`template/index.html`, `template/css/style.css`, `template/js/main.js`) with subtle accent-tinted borders (Ruby `FOCUS`, Mint `RELAX`, Yellow `FLOW`), instant CSS-driven Play/Pause toggling, and the Pomo Pomo outline Hippo icon paired with Infinity (`∞`).
+- **Hover Reveal Controls & Jitter-Free Dragging:** Hidden **Menu (`☰`)** and **Close (`×`)** circles slide smoothly out on hover in matching accent colors and tuck cleanly away on leave; replaced renderer-relative window dragging with main-process cursor tracking via `setBounds` (`main.js`, `preload.js`) so dragging stays rock-steady on High-DPI displays.
+- **Google Tasks Integration:** Added a dedicated **Tasks** tab inside Focus Studio powered by the Google Tasks REST API (`gdrive.js`, `db.js`, `main.js`, `preload.js`) sharing unified OAuth + DPAPI token encryption, featuring task list switching, quick task creation, active focus selection (shown on the capsule's hover tooltip), theme-matched dark checkboxes, and live completion sync.
+- **Timer-End Sound Effects & Studio Polish:** Added Web Audio synthesized end chimes (`Crystal Chime`, `Soft Bell`, `Zen Tone`) with mute toggle, volume slider, and live preview in **Appearance** (`template/js/sound.js`), updated the Appearance preview capsules to match the live timer, widened Focus Studio (`848×640`) for single-row 5-tab navigation, and enabled double-click maximize/restore on the top bar.
+
+---
+
 ## [v1.1.2] — 2026-12-17
 
 ### Complete Visual Redesign & Top-Center Capsule

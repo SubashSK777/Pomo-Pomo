@@ -74,6 +74,12 @@ class StudyDB {
     this._ensureSetting('neon_color', '#f43f5e')
     this._ensureSetting('break_neon_color', '#22c55e')
     this._ensureSetting('theme_accent', '#f43f5e')
+    this._ensureSetting('sound_enabled', 'true')
+    this._ensureSetting('sound_preset', 'crystal')
+    this._ensureSetting('sound_volume', '72')
+    this._ensureSetting('active_task_list_id', '@default')
+    this._ensureSetting('active_task_id', '')
+    this._ensureSetting('active_task_title', '')
     this.save()
   }
 
@@ -309,9 +315,18 @@ class StudyDB {
     const dailyGoalMinutes = Number(this.getSetting('daily_goal_minutes', '120')) || 120
     const lastMode = this.getSetting('last_mode', 'pomodoro')
     const appearance = {
-      neonColor: this.getSetting('neon_color', '#38bdf8'),
+      neonColor: this.getSetting('neon_color', '#f43f5e'),
       breakNeonColor: this.getSetting('break_neon_color', '#22c55e'),
-      themeAccent: this.getSetting('theme_accent', '#38bdf8')
+      themeAccent: this.getSetting('theme_accent', '#f43f5e'),
+      soundEnabled: this.getSetting('sound_enabled', 'true') !== 'false',
+      soundPreset: this.getSetting('sound_preset', 'crystal'),
+      soundVolume: Math.max(0, Math.min(100, Number(this.getSetting('sound_volume', '72')) || 72))
+    }
+
+    const activeTask = {
+      listId: this.getSetting('active_task_list_id', '@default'),
+      id: this.getSetting('active_task_id', ''),
+      title: this.getSetting('active_task_title', '')
     }
 
     const recentSessions = this._queryAll(
@@ -330,6 +345,7 @@ class StudyDB {
       dailyGoalMinutes,
       lastMode,
       appearance,
+      activeTask,
       dailySeries,
       heatmapSeries,
       recentSessions

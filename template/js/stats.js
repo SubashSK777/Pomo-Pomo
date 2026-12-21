@@ -2,6 +2,10 @@ let selectedDays = 14
 let currentSummary = null
 let chartBars = []
 let hoveredBarIndex = -1
+let currentActiveTask = { listId: '@default', id: '', title: '' }
+let latestDriveStatus = null
+let tasksLoadedOnce = false
+let selectedTaskListId = '@default'
 
 function rgba(rgb, alpha) {
   return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`
@@ -200,6 +204,8 @@ function applyAppearance(appearance) {
   document.documentElement.style.setProperty('--focus-neon', focusNeon)
   document.documentElement.style.setProperty('--break-neon', breakNeon)
   document.documentElement.style.setProperty('--accent', accent)
+  const accentRgb = hexToRgb(accent)
+  document.documentElement.style.setProperty('--accent-rgb', `${accentRgb.r}, ${accentRgb.g}, ${accentRgb.b}`)
   syncChartPaletteVars(accent)
 
   const focusPicker = document.getElementById('focus_color_picker')
@@ -215,6 +221,25 @@ function applyAppearance(appearance) {
   })
   document.querySelectorAll('#accent_swatches .accent-chip').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.color.toLowerCase() === accent.toLowerCase())
+  })
+
+  const soundEnabledChk = document.getElementById('sound_enabled_chk')
+  const soundVolRange = document.getElementById('sound_volume_range')
+  const soundVolLabel = document.getElementById('sound_volume_label')
+  const preset = appearance.soundPreset || 'crystal'
+  const volume = typeof appearance.soundVolume === 'number' ? appearance.soundVolume : 72
+
+  if (soundEnabledChk) {
+    soundEnabledChk.checked = appearance.soundEnabled !== false
+  }
+  if (soundVolRange) {
+    soundVolRange.value = String(volume)
+  }
+  if (soundVolLabel) {
+    soundVolLabel.textContent = `${volume}%`
+  }
+  document.querySelectorAll('#sound_preset_chips .accent-chip').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.preset === preset)
   })
 }
 
@@ -501,6 +526,13 @@ function renderSessions(summary) {
 function renderAll(summary) {
   currentSummary = summary
   if (summary.appearance) applyAppearance(summary.appearance)
+  if (summary.activeTask) {
+    currentActiveTask = summary.activeTask
+    if (currentActiveTask.listId && !tasksLoadedOnce) {
+      selectedTaskListId = currentActiveTask.listId
+    }
+    renderActiveFocusStrip()
+  }
   renderKpis(summary)
   renderDailyChart(summary)
   renderHeatmap(summary)
@@ -548,6 +580,8 @@ function switchToPage(target) {
     requestAnimationFrame(() => renderDailyChart(currentSummary))
   } else if (target === 'streak' && currentSummary) {
     requestAnimationFrame(() => handleWindowResize())
+  } else if (target === 'tasks') {
+    syncTasksViewState()
   }
 }
 
@@ -678,6 +712,40 @@ document.querySelectorAll('#accent_swatches .accent-chip').forEach((btn) => {
   btn.addEventListener('click', () => saveColorSetting('theme_accent', btn.dataset.color))
 })
 
+document.getElementById('sound_enabled_chk').addEventListener('change', async (e) => {
+  await window.pomotroAPI.setSetting('sound_enabled', e.target.checked ? 'true' : 'false')
+})
+
+document.querySelectorAll('#sound_preset_chips .accent-chip').forEach((btn) => {
+  btn.addEventListener('click', async () => {
+    const preset = btn.dataset.preset || 'crystal'
+    await window.pomotroAPI.setSetting('sound_preset', preset)
+    if (window.PomoSound) {
+      const vol = Number(document.getElementById('sound_volume_range')?.value) || 72
+      window.PomoSound.playPreview(preset, vol)
+    }
+  })
+})
+
+const soundVolEl = document.getElementById('sound_volume_range')
+soundVolEl.addEventListener('input', (e) => {
+  const val = Number(e.target.value) || 0
+  const lbl = document.getElementById('sound_volume_label')
+  if (lbl) lbl.textContent = `${val}%`
+})
+soundVolEl.addEventListener('change', async (e) => {
+  const val = Number(e.target.value) || 0
+  await window.pomotroAPI.setSetting('sound_volume', String(val))
+})
+
+document.getElementById('sound_test_btn').addEventListener('click', () => {
+  if (!window.PomoSound) return
+  const activePresetBtn = document.querySelector('#sound_preset_chips .accent-chip.active')
+  const preset = activePresetBtn ? activePresetBtn.dataset.preset : 'crystal'
+  const vol = Number(document.getElementById('sound_volume_range')?.value) || 72
+  window.PomoSound.playPreview(preset, vol)
+})
+
 // Backup & Save Location controls
 document.getElementById('export_btn').addEventListener('click', async () => {
   try {
@@ -732,6 +800,7 @@ function formatDriveSyncTime(iso) {
 
 function renderDriveStatus(status) {
   if (!status) return
+  latestDriveStatus = status
   const setupBox = document.getElementById('gdrive_setup_box')
   const connectedBox = document.getElementById('gdrive_connected_box')
   const accountLabel = document.getElementById('gdrive_account_label')
@@ -797,6 +866,7 @@ function renderDriveStatus(status) {
       streakSyncBtn.textContent = status.syncing ? 'Syncing...' : 'Sync'
     }
   }
+  syncTasksViewState()
 }
 
 async function refreshDriveStatus() {
@@ -919,8 +989,316 @@ document.getElementById('win_max_btn').addEventListener('click', async () => {
   updateMaxIcon(await window.pomotroAPI.toggleMaximizeStats())
 })
 document.getElementById('win_close_btn').addEventListener('click', () => window.pomotroAPI.closeStats())
+
+// Top bar double-click to maximize/restore + smooth drag
+const studioTitlebar = document.querySelector('.titlebar')
+if (studioTitlebar) {
+  let tbPointerDown = false
+  let tbDragging = false
+  let tbStartX = 0
+  let tbStartY = 0
+
+  studioTitlebar.addEventListener('dblclick', async (e) => {
+    if (e.target.closest('.titlebar-controls')) return
+    updateMaxIcon(await window.pomotroAPI.toggleMaximizeStats())
+  })
+
+  studioTitlebar.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || e.target.closest('.titlebar-controls')) return
+    tbPointerDown = true
+    tbDragging = false
+    tbStartX = e.screenX
+    tbStartY = e.screenY
+    try {
+      studioTitlebar.setPointerCapture(e.pointerId)
+    } catch {
+      // Ignore capture errors
+    }
+  })
+
+  studioTitlebar.addEventListener('pointermove', (e) => {
+    if (!tbPointerDown || tbDragging) return
+    if (Math.hypot(e.screenX - tbStartX, e.screenY - tbStartY) >= 4) {
+      tbDragging = true
+      window.pomotroAPI.startStatsDrag()
+    }
+  })
+
+  function stopTbDrag(e) {
+    if (!tbPointerDown) return
+    tbPointerDown = false
+    if (tbDragging) {
+      tbDragging = false
+      window.pomotroAPI.endStatsDrag()
+    }
+    if (e && e.pointerId !== undefined) {
+      try {
+        if (studioTitlebar.hasPointerCapture(e.pointerId)) {
+          studioTitlebar.releasePointerCapture(e.pointerId)
+        }
+      } catch {
+        // Ignore release errors
+      }
+    }
+  }
+
+  studioTitlebar.addEventListener('pointerup', stopTbDrag)
+  studioTitlebar.addEventListener('pointercancel', stopTbDrag)
+  studioTitlebar.addEventListener('lostpointercapture', stopTbDrag)
+}
+
 window.pomotroAPI.onStatsMaximizedChanged(updateMaxIcon)
 window.pomotroAPI.isStatsMaximized().then(updateMaxIcon).catch(() => {})
 
 refreshSummary()
 refreshDriveStatus()
+
+// Google Tasks Controls
+function renderActiveFocusStrip() {
+  const strip = document.getElementById('active_focus_strip')
+  const titleEl = document.getElementById('active_focus_title')
+  if (!strip || !titleEl) return
+  const hasActive = Boolean(currentActiveTask && currentActiveTask.id && currentActiveTask.title)
+  strip.hidden = !hasActive
+  titleEl.textContent = hasActive ? currentActiveTask.title : ''
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+function formatDueDate(iso) {
+  if (!iso) return ''
+  try {
+    const dt = new Date(iso)
+    return `Due ${dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
+  } catch {
+    return ''
+  }
+}
+
+function syncTasksViewState() {
+  const connectPanel = document.getElementById('tasks_connect_panel')
+  const workspacePanel = document.getElementById('tasks_workspace_panel')
+  const titleEl = document.getElementById('tasks_connect_title')
+  const subEl = document.getElementById('tasks_connect_sub')
+  const btnEl = document.getElementById('tasks_connect_btn')
+  if (!connectPanel || !workspacePanel) return
+
+  const isConnected = Boolean(latestDriveStatus && latestDriveStatus.connected)
+  const hasTasksScope = Boolean(latestDriveStatus && latestDriveStatus.tasksAuthorized)
+
+  if (!isConnected || !hasTasksScope) {
+    connectPanel.hidden = false
+    workspacePanel.hidden = true
+    if (isConnected && !hasTasksScope) {
+      if (titleEl) titleEl.textContent = 'Reconnect for Google Tasks'
+      if (subEl) subEl.textContent = 'Your Google Drive account is linked, but needs one-time permission for Google Tasks.'
+      if (btnEl) btnEl.textContent = 'Reconnect Google Account'
+    } else {
+      if (titleEl) titleEl.textContent = 'Connect Google Tasks'
+      if (subEl) subEl.textContent = 'Pick a task to study, check it off when finished, and sync updates directly back to your Google Tasks.'
+      if (btnEl) btnEl.textContent = 'Connect Google Account'
+    }
+    return
+  }
+
+  connectPanel.hidden = true
+  workspacePanel.hidden = false
+
+  const tasksPageActive = document.getElementById('page_tasks')?.classList.contains('active')
+  if (tasksPageActive && !tasksLoadedOnce) {
+    loadGoogleTasksData()
+  }
+}
+
+async function loadGoogleTasksData() {
+  const listWrap = document.getElementById('tasks_list_wrap')
+  const listSelect = document.getElementById('tasks_list_select')
+  const showCompleted = Boolean(document.getElementById('tasks_show_completed_chk')?.checked)
+  if (!listWrap || !listSelect) return
+
+  listWrap.innerHTML = '<div class="tasks-empty">Loading Google Tasks...</div>'
+
+  try {
+    const lists = await window.pomotroAPI.getTaskLists()
+    if (!Array.isArray(lists) || lists.length === 0) {
+      listWrap.innerHTML = '<div class="tasks-empty">No task lists found on this Google account.</div>'
+      return
+    }
+
+    if (!lists.some((l) => l.id === selectedTaskListId)) {
+      selectedTaskListId = lists[0].id
+    }
+
+    listSelect.innerHTML = lists
+      .map((l) => `<option value="${escapeHtml(l.id)}">${escapeHtml(l.title)}</option>`)
+      .join('')
+    listSelect.value = selectedTaskListId
+
+    const tasks = await window.pomotroAPI.getTasks(selectedTaskListId, showCompleted)
+    tasksLoadedOnce = true
+    renderTasksList(tasks)
+  } catch (err) {
+    if (/permission|reconnect|scope/i.test(err.message)) {
+      tasksLoadedOnce = false
+      await refreshDriveStatus()
+      showStatus(err.message, true)
+    } else {
+      listWrap.innerHTML = `<div class="tasks-empty">${escapeHtml(err.message)}</div>`
+    }
+  }
+}
+
+function renderTasksList(tasks) {
+  const listWrap = document.getElementById('tasks_list_wrap')
+  if (!listWrap) return
+
+  if (!Array.isArray(tasks) || tasks.length === 0) {
+    listWrap.innerHTML = '<div class="tasks-empty">No tasks in this list yet. Add one above!</div>'
+    return
+  }
+
+  const ordered = [
+    ...tasks.filter((t) => !t.completed),
+    ...tasks.filter((t) => t.completed)
+  ]
+
+  listWrap.innerHTML = ordered.map((t) => {
+    const isFocused = currentActiveTask && currentActiveTask.id === t.id && !t.completed
+    const metaParts = [formatDueDate(t.due), t.notes].filter(Boolean)
+    const metaText = metaParts.join(' • ')
+
+    return `
+      <div class="task-item ${t.completed ? 'is-completed' : ''} ${isFocused ? 'is-focused' : ''}" data-task-id="${escapeHtml(t.id)}">
+        <div class="task-item-left">
+          <input type="checkbox" class="task-check" ${t.completed ? 'checked' : ''} aria-label="Mark ${escapeHtml(t.title)} completed">
+          <div class="task-text-wrap">
+            <div class="task-title">${escapeHtml(t.title)}</div>
+            ${metaText ? `<div class="task-meta">${escapeHtml(metaText)}</div>` : ''}
+          </div>
+        </div>
+        ${!t.completed ? `<button type="button" class="task-focus-btn ${isFocused ? 'active' : ''}">${isFocused ? 'Focusing' : 'Focus'}</button>` : ''}
+      </div>
+    `
+  }).join('')
+
+  listWrap.querySelectorAll('.task-item').forEach((rowEl) => {
+    const taskId = rowEl.dataset.taskId
+    const taskObj = ordered.find((x) => x.id === taskId)
+    if (!taskObj) return
+
+    const chk = rowEl.querySelector('.task-check')
+    if (chk) {
+      chk.addEventListener('change', async () => {
+        chk.disabled = true
+        try {
+          await window.pomotroAPI.toggleTaskStatus(selectedTaskListId, taskObj.id, chk.checked)
+          if (chk.checked && currentActiveTask && currentActiveTask.id === taskObj.id) {
+            currentActiveTask = { listId: selectedTaskListId, id: '', title: '' }
+            renderActiveFocusStrip()
+          }
+          await loadGoogleTasksData()
+        } catch (err) {
+          chk.checked = !chk.checked
+          showStatus(`Failed to update task: ${err.message}`, true)
+        } finally {
+          chk.disabled = false
+        }
+      })
+    }
+
+    const focusBtn = rowEl.querySelector('.task-focus-btn')
+    if (focusBtn) {
+      focusBtn.addEventListener('click', async () => {
+        const already = currentActiveTask && currentActiveTask.id === taskObj.id
+        const nextTask = already
+          ? { listId: selectedTaskListId, id: '', title: '' }
+          : { listId: selectedTaskListId, id: taskObj.id, title: taskObj.title }
+        currentActiveTask = await window.pomotroAPI.setActiveTask(nextTask)
+        renderActiveFocusStrip()
+        renderTasksList(ordered)
+        showStatus(nextTask.id ? `Active focus task: ${nextTask.title}` : 'Cleared active focus task.')
+      })
+    }
+  })
+}
+
+document.getElementById('tasks_connect_btn')?.addEventListener('click', async () => {
+  const btn = document.getElementById('tasks_connect_btn')
+  btn.disabled = true
+  const prevText = btn.textContent
+  btn.textContent = 'Choose account in browser...'
+  try {
+    const status = await window.pomotroAPI.connectDrive(null)
+    tasksLoadedOnce = false
+    renderDriveStatus(status)
+    showStatus(`Connected Google account${status.email ? ` (${status.email})` : ''}.`)
+    await loadGoogleTasksData()
+  } catch (err) {
+    showStatus(err.message, true)
+  } finally {
+    btn.disabled = false
+    btn.textContent = prevText
+  }
+})
+
+document.getElementById('tasks_list_select')?.addEventListener('change', (e) => {
+  selectedTaskListId = e.target.value || '@default'
+  loadGoogleTasksData()
+})
+
+document.getElementById('tasks_show_completed_chk')?.addEventListener('change', () => {
+  loadGoogleTasksData()
+})
+
+document.getElementById('tasks_refresh_btn')?.addEventListener('click', () => {
+  loadGoogleTasksData()
+})
+
+async function handleCreateTask() {
+  const input = document.getElementById('new_task_input')
+  const btn = document.getElementById('add_task_btn')
+  if (!input || !btn) return
+  const title = input.value.trim()
+  if (!title) return
+
+  btn.disabled = true
+  try {
+    await window.pomotroAPI.createTask(selectedTaskListId, title)
+    input.value = ''
+    await loadGoogleTasksData()
+  } catch (err) {
+    showStatus(`Failed to add task: ${err.message}`, true)
+  } finally {
+    btn.disabled = false
+  }
+}
+
+document.getElementById('add_task_btn')?.addEventListener('click', handleCreateTask)
+document.getElementById('new_task_input')?.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') handleCreateTask()
+})
+
+document.getElementById('active_focus_done_btn')?.addEventListener('click', async () => {
+  if (!currentActiveTask || !currentActiveTask.id) return
+  try {
+    await window.pomotroAPI.toggleTaskStatus(currentActiveTask.listId || selectedTaskListId, currentActiveTask.id, true)
+    currentActiveTask = { listId: selectedTaskListId, id: '', title: '' }
+    renderActiveFocusStrip()
+    await loadGoogleTasksData()
+    showStatus('Completed task synced to Google Tasks!')
+  } catch (err) {
+    showStatus(`Failed to complete task: ${err.message}`, true)
+  }
+})
+
+document.getElementById('active_focus_clear_btn')?.addEventListener('click', async () => {
+  currentActiveTask = await window.pomotroAPI.setActiveTask({ listId: selectedTaskListId, id: '', title: '' })
+  renderActiveFocusStrip()
+  await loadGoogleTasksData()
+})

@@ -47,6 +47,10 @@
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="7" width="4" height="14" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg>
           Overview
         </button>
+        <button type="button" class="nav-tab" data-page="tasks" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          Tasks
+        </button>
         <button type="button" class="nav-tab" data-page="streak" role="tab" aria-selected="false">
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c.6 3.5 3.2 5.4 4.5 7.7A6.5 6.5 0 1 1 6 13.5c0-2.1 1-4.1 2.6-5.5 0 1.8.8 3 2.1 3.7C10.2 8.7 10.7 5.5 12 2z"/></svg>
           Streak &amp; History
@@ -139,7 +143,58 @@
           </div>
         </section>
 
-        <!-- PAGE 2: STREAK & HISTORY -->
+        <!-- PAGE 2: TASKS (GOOGLE TASKS) -->
+        <section class="page-view" id="page_tasks">
+          <div class="panel tasks-connect-panel" id="tasks_connect_panel">
+            <div class="tasks-connect-inner">
+              <div class="tasks-connect-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              </div>
+              <h2 id="tasks_connect_title">Connect Google Tasks</h2>
+              <p class="panel-sub" id="tasks_connect_sub">Pick a task to study, check it off when finished, and sync updates directly back to your Google Tasks.</p>
+              <button type="button" class="primary-action-btn" id="tasks_connect_btn">Connect Google Account</button>
+            </div>
+          </div>
+
+          <div class="panel tasks-workspace-panel" id="tasks_workspace_panel" hidden>
+            <div class="panel-header tasks-toolbar">
+              <div class="tasks-toolbar-left">
+                <h2>Google Tasks</h2>
+                <select id="tasks_list_select" class="tasks-select" aria-label="Select Task List"></select>
+              </div>
+              <div class="tasks-toolbar-right">
+                <label class="gdrive-toggle">
+                  <input type="checkbox" id="tasks_show_completed_chk" checked>
+                  <span>Show completed</span>
+                </label>
+                <button type="button" class="action-btn compact-btn" id="tasks_refresh_btn">Refresh</button>
+              </div>
+            </div>
+
+            <div class="active-focus-bar" id="active_focus_strip" hidden>
+              <div class="active-focus-left">
+                <span class="active-focus-dot" aria-hidden="true"></span>
+                <span class="active-focus-label">Focusing on</span>
+                <span class="active-focus-title" id="active_focus_title"></span>
+              </div>
+              <div class="active-focus-actions">
+                <button type="button" class="primary-action-btn compact-btn" id="active_focus_done_btn">Mark Done</button>
+                <button type="button" class="action-btn compact-btn" id="active_focus_clear_btn">Clear</button>
+              </div>
+            </div>
+
+            <div class="tasks-add-row">
+              <input type="text" id="new_task_input" class="tasks-input" placeholder="Add a study task to Google Tasks..." maxlength="240">
+              <button type="button" class="primary-action-btn compact-btn" id="add_task_btn">Add Task</button>
+            </div>
+
+            <div class="tasks-list-wrap" id="tasks_list_wrap">
+              <div class="tasks-empty" id="tasks_empty_msg">Loading tasks...</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE 3: STREAK & HISTORY -->
         <section class="page-view" id="page_streak">
           <div class="panel">
             <div class="panel-header">
@@ -205,35 +260,64 @@
         <!-- PAGE 3: APPEARANCE -->
         <section class="page-view" id="page_appearance">
           <div class="panel appearance-panel">
-            <div class="panel-header">
+              <div class="panel-header">
               <div>
-                <h2>Pomodoro Glow &amp; Accent Studio</h2>
-                <p class="panel-sub">Customize your capsule ring, bottom neon edge, and dashboard theme colors</p>
+                <h2>Pomodoro Glow, Sound &amp; Accent Studio</h2>
+                <p class="panel-sub">Customize your capsule edge glow, timer-end sound chimes, and dashboard theme colors</p>
               </div>
             </div>
 
             <div class="neon-preview-box">
-              <div class="mini-timer-preview">
-                <div class="mini-preview-left">
-                  <span class="mini-ring-badge mini-ring-focus" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 7.5C6.5 5 8.5 4.2 9.8 5.8a6.2 6.2 0 0 1 4.4 0C15.5 4.2 17.5 5 17 7.5c.8 1.1 1.2 2.4 1.1 3.7 1.3.7 2.1 2 2.1 3.5 0 2.6-2.5 4.3-8.2 4.3S3.8 17.3 3.8 14.7c0-1.5.8-2.8 2.1-3.5-.1-1.3.3-2.6 1.1-3.7z"/></svg>
+              <div class="mini-timer-preview mini-preview-focus">
+                <div class="mini-controls-left">
+                  <span class="mini-circle-btn mini-play-dot mini-play-focus" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
                   </span>
-                  <div class="mini-timer-text">18:42</div>
+                  <span class="mini-circle-btn mini-glass-btn" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                  </span>
                 </div>
-                <span class="mini-timer-meta">FOCUS • 1/4</span>
+                <div class="mini-timer-center">
+                  <div class="mini-timer-text">18:42</div>
+                  <span class="mini-state-pill mini-pill-focus">FOCUS</span>
+                </div>
+                <div class="mini-mode-pills" aria-hidden="true">
+                  <span class="active">
+                    <svg viewBox="0 0 24 24" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7.5C6.5 5 8.5 4.2 9.8 5.8a6.2 6.2 0 0 1 4.4 0C15.5 4.2 17.5 5 17 7.5c.8 1.1 1.2 2.4 1.1 3.7 1.3.7 2.1 2 2.1 3.5 0 2.6-2.5 4.3-8.2 4.3S3.8 17.3 3.8 14.7c0-1.5.8-2.8 2.1-3.5-.1-1.3.3-2.6 1.1-3.7z"/><circle cx="9.6" cy="10.4" r="0.85" fill="currentColor" stroke="none"/><circle cx="14.4" cy="10.4" r="0.85" fill="currentColor" stroke="none"/></svg>
+                  </span>
+                  <span>
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18.3 8.2c2.1 0 3.7 1.7 3.7 3.8s-1.6 3.8-3.7 3.8c-2.6 0-4.6-3.8-6.3-3.8s-3.7 3.8-6.3 3.8C3.6 15.8 2 14.1 2 12s1.6-3.8 3.7-3.8c2.6 0 4.6 3.8 6.3 3.8s3.7-3.8 6.3-3.8z"/></svg>
+                  </span>
+                </div>
                 <div class="mini-neon-track">
                   <div class="mini-neon-line" id="preview_focus_line" style="width: 68%"></div>
                 </div>
               </div>
 
-              <div class="mini-timer-preview">
-                <div class="mini-preview-left">
-                  <span class="mini-ring-badge mini-ring-break" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 7.5C6.5 5 8.5 4.2 9.8 5.8a6.2 6.2 0 0 1 4.4 0C15.5 4.2 17.5 5 17 7.5c.8 1.1 1.2 2.4 1.1 3.7 1.3.7 2.1 2 2.1 3.5 0 2.6-2.5 4.3-8.2 4.3S3.8 17.3 3.8 14.7c0-1.5.8-2.8 2.1-3.5-.1-1.3.3-2.6 1.1-3.7z"/></svg>
+              <div class="mini-timer-preview mini-preview-break">
+                <div class="mini-controls-left">
+                  <span class="mini-circle-btn mini-play-dot mini-play-break" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
                   </span>
-                  <div class="mini-timer-text">03:15</div>
+                  <span class="mini-circle-btn mini-glass-btn" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                  </span>
+                  <span class="mini-circle-btn mini-glass-btn" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><path d="M5 5v14l10-7z"/><rect x="16.5" y="5" width="2.5" height="14" rx="1"/></svg>
+                  </span>
                 </div>
-                <span class="mini-timer-meta">BREAK • 1/4</span>
+                <div class="mini-timer-center">
+                  <div class="mini-timer-text">04:12</div>
+                  <span class="mini-state-pill mini-pill-break">RELAX</span>
+                </div>
+                <div class="mini-mode-pills" aria-hidden="true">
+                  <span class="active">
+                    <svg viewBox="0 0 24 24" width="13.5" height="13.5" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7.5C6.5 5 8.5 4.2 9.8 5.8a6.2 6.2 0 0 1 4.4 0C15.5 4.2 17.5 5 17 7.5c.8 1.1 1.2 2.4 1.1 3.7 1.3.7 2.1 2 2.1 3.5 0 2.6-2.5 4.3-8.2 4.3S3.8 17.3 3.8 14.7c0-1.5.8-2.8 2.1-3.5-.1-1.3.3-2.6 1.1-3.7z"/><circle cx="9.6" cy="10.4" r="0.85" fill="currentColor" stroke="none"/><circle cx="14.4" cy="10.4" r="0.85" fill="currentColor" stroke="none"/></svg>
+                  </span>
+                  <span>
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18.3 8.2c2.1 0 3.7 1.7 3.7 3.8s-1.6 3.8-3.7 3.8c-2.6 0-4.6-3.8-6.3-3.8s-3.7 3.8-6.3 3.8C3.6 15.8 2 14.1 2 12s1.6-3.8 3.7-3.8c2.6 0 4.6 3.8 6.3 3.8s3.7-3.8 6.3-3.8z"/></svg>
+                  </span>
+                </div>
                 <div class="mini-neon-track">
                   <div class="mini-neon-line" id="preview_break_line" style="width: 65%"></div>
                 </div>
@@ -282,6 +366,28 @@
                   <button type="button" class="accent-chip" data-color="#a855f7"><span class="chip-dot" style="background:#a855f7"></span>Violet</button>
                   <button type="button" class="accent-chip" data-color="#22c55e"><span class="chip-dot" style="background:#22c55e"></span>Emerald</button>
                   <button type="button" class="accent-chip" data-color="#f59e0b"><span class="chip-dot" style="background:#f59e0b"></span>Amber</button>
+                </div>
+              </div>
+
+              <div class="color-group">
+                <div class="sound-header-row">
+                  <label class="group-title">Timer-End Sound Effects</label>
+                  <label class="gdrive-toggle">
+                    <input type="checkbox" id="sound_enabled_chk" checked>
+                    <span>Play chime on finish</span>
+                  </label>
+                </div>
+                <div class="sound-controls-row">
+                  <div class="swatch-row" id="sound_preset_chips">
+                    <button type="button" class="accent-chip active" data-preset="crystal">Crystal Chime</button>
+                    <button type="button" class="accent-chip" data-preset="bell">Soft Bell</button>
+                    <button type="button" class="accent-chip" data-preset="zen">Zen Tone</button>
+                  </div>
+                  <div class="sound-volume-group">
+                    <input type="range" id="sound_volume_range" class="sound-slider" min="0" max="100" value="72" aria-label="Chime volume">
+                    <span class="sound-vol-label" id="sound_volume_label">72%</span>
+                    <button type="button" class="action-btn compact-btn" id="sound_test_btn">Test</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -380,6 +486,7 @@
     </div>
   </div>
 
+  <script src="js/sound.js"></script>
   <script src="js/stats.js"></script>
 </body>
 </html>

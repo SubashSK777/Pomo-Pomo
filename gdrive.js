@@ -5,9 +5,10 @@ const https = require('https')
 const path = require('path')
 const { safeStorage, shell } = require('electron')
 
-const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email'
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/tasks https://www.googleapis.com/auth/userinfo.email'
 const FOLDER_NAME = 'Pomo Pomo'
 const REMOTE_FILE_NAME = 'study.db'
+const TASKS_API_BASE = 'https://tasks.googleapis.com/tasks/v1'
 
 function base64Url(buf) {
   return Buffer.from(buf).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '')
@@ -79,7 +80,7 @@ async function postForm(urlString, params) {
 }
 
 function renderOAuthCallbackHtml(success, detail) {
-  const title = success ? 'Google Drive Connected' : 'Connection Failed'
+  const title = success ? 'Google Connected' : 'Connection Failed'
   const accent = success ? '#22c55e' : '#f43f5e'
   const safeDetail = String(detail || '')
     .replace(/&/g, '&amp;')
@@ -169,6 +170,7 @@ class GoogleDriveSync {
       folderId: '',
       fileId: '',
       autoSync: true,
+      grantedScope: '',
       lastSyncAt: null,
       lastSyncError: ''
     }
@@ -242,6 +244,7 @@ class GoogleDriveSync {
 
     return {
       connected: this.isConnected(),
+      tasksAuthorized: this._hasTasksScope(),
       email: this.state.email || '',
       hasClientId: Boolean(creds.clientId),
       clientIdMasked: masked,
@@ -276,6 +279,7 @@ class GoogleDriveSync {
     this.state.email = ''
     this.state.folderId = ''
     this.state.fileId = ''
+    this.state.grantedScope = ''
     this.state.lastSyncError = ''
     this._saveState()
     return this.getStatus()
@@ -415,6 +419,11 @@ class GoogleDriveSync {
     this.state.accessToken = tokenRes.json.access_token
     if (tokenRes.json.refresh_token) {
       this.state.refreshToken = tokenRes.json.refresh_token
+    }
+    if (tokenRes.json.scope) {
+      this.state.grantedScope = String(tokenRes.json.scope)
+    } else {
+      this.state.grantedScope = DRIVE_SCOPE
     }
     this.state.expiresAt = Date.now() + Math.max(60, Number(tokenRes.json.expires_in || 3600) - 60) * 1000
     this.state.lastSyncError = ''
@@ -689,6 +698,108 @@ class GoogleDriveSync {
       throw err
     } finally {
       this.syncInFlight = false
+    }
+  }
+
+  _hasTasksScope() {
+    if (!this.isConnected()) return false
+    const scope = String(this.state.grantedScope || '')
+    if (!scope) return true
+    return scope.includes('https://www.googleapis.com/auth/tasks')
+  }
+
+  async _tasksRequest(pathSuffix, options = {}, bodyObj = null) {
+    const token = await this.getValidAccessToken()
+    const url = `${TASKS_API_BASE}${pathSuffix}`
+    const res = await this._driveJson(url, token, options, bodyObj)
+    if (res.status >= 200 && res.status < 300) {
+      return res.json || {}
+    }
+
+    const msg = (res.json && res.json.error && res.json.error.message) || `Google Tasks HTTP ${res.status}`
+    if (res.status === 403 && /scope|permission|insufficient/i.test(msg)) {
+      this.state.grantedScope = 'https://www.googleapis.com/auth/drive.file'
+      this._saveState()
+      throw new Error('Google Tasks permission is missing on this connection. Click Reconnect to authorize Tasks.')
+    }
+    throw new Error(msg)
+  }
+
+  async getTaskLists() {
+    const data = await this._tasksRequest('/users/@me/lists?maxResults=50')
+    return Array.isArray(data.items)
+      ? data.items.map((item) => ({ id: item.id, title: item.title || 'Untitled List' }))
+      : []
+  }
+
+  async getTasks(taskListId = '@default', showCompleted = true) {
+    const listId = taskListId || '@default'
+    const qs = new URLSearchParams({
+      showCompleted: showCompleted ? 'true' : 'false',
+      showHidden: 'false',
+      maxResults: '100'
+    })
+    const data = await this._tasksRequest(`/lists/${encodeURIComponent(listId)}/tasks?${qs.toString()}`)
+    const items = Array.isArray(data.items) ? data.items : []
+    return items
+      .filter((t) => t && t.title && !t.deleted)
+      .map((t) => ({
+        id: t.id,
+        title: t.title,
+        notes: t.notes || '',
+        status: t.status || 'needsAction',
+        completed: t.status === 'completed',
+        due: t.due || '',
+        updated: t.updated || ''
+      }))
+  }
+
+  async createTask(taskListId = '@default', { title = '', notes = '' } = {}) {
+    const cleanTitle = String(title || '').trim()
+    if (!cleanTitle) {
+      throw new Error('Task title cannot be empty.')
+    }
+    const listId = taskListId || '@default'
+    const body = { title: cleanTitle }
+    if (notes && String(notes).trim()) {
+      body.notes = String(notes).trim()
+    }
+    const t = await this._tasksRequest(
+      `/lists/${encodeURIComponent(listId)}/tasks`,
+      { method: 'POST' },
+      body
+    )
+    return {
+      id: t.id,
+      title: t.title,
+      notes: t.notes || '',
+      status: t.status || 'needsAction',
+      completed: t.status === 'completed',
+      due: t.due || '',
+      updated: t.updated || ''
+    }
+  }
+
+  async updateTaskStatus(taskListId = '@default', taskId, completed) {
+    if (!taskId) throw new Error('Missing task id.')
+    const listId = taskListId || '@default'
+    const body = completed
+      ? { status: 'completed', completed: new Date().toISOString() }
+      : { status: 'needsAction', completed: null }
+
+    const t = await this._tasksRequest(
+      `/lists/${encodeURIComponent(listId)}/tasks/${encodeURIComponent(taskId)}`,
+      { method: 'PATCH' },
+      body
+    )
+    return {
+      id: t.id,
+      title: t.title,
+      notes: t.notes || '',
+      status: t.status || (completed ? 'completed' : 'needsAction'),
+      completed: t.status === 'completed',
+      due: t.due || '',
+      updated: t.updated || ''
     }
   }
 }

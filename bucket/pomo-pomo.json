@@ -1,23 +1,23 @@
 {
-  "version": "1.1.2",
-  "description": "Minimal desktop focus timer crafted for deep work, daily clarity, and Google Drive continuity.",
+  "version": "2.0.0",
+  "description": "Minimal desktop focus timer crafted for deep work, Google Tasks flow, and Google Drive continuity.",
   "homepage": "https://pomo-pomo-app.vercel.app",
   "license": "ISC",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/SubashSK777/Pomo-Pomo/releases/download/v1.1.2/Pomo-Pomo-v1.1.2-Portable.exe",
-      "hash": "b3aa16b70a9d22587a7f340badb7dd0d5b98e8f9ea4e66ad39c62b12a659d85a"
+      "url": "https://github.com/SubashSK777/Pomo-Pomo/releases/download/v2.0.0/Pomo-Pomo-v2.0.0-Portable.exe",
+      "hash": "9b96c616b712b6164fbb2e804d6883c3a7859fdf0a040ebcebf34a87469f4ee5"
     }
   },
   "bin": [
     [
-      "Pomo-Pomo-v1.1.2-Portable.exe",
+      "Pomo-Pomo-v2.0.0-Portable.exe",
       "pomo-pomo"
     ]
   ],
   "shortcuts": [
     [
-      "Pomo-Pomo-v1.1.2-Portable.exe",
+      "Pomo-Pomo-v2.0.0-Portable.exe",
       "Pomo Pomo"
     ]
   ],

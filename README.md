@@ -2,7 +2,7 @@
   <img src="assets/pomo-pomo-banner.png" width="840" alt="Pomo Pomo" />
 </p>
 
-<h3 align="center">An unobtrusive desktop focus timer crafted for deep work, daily clarity, and effortless continuity.</h3>
+<h3 align="center">An unobtrusive desktop focus timer crafted for deep work, Google Tasks flow, and effortless continuity.</h3>
 
 <p align="center">
   <a href="https://pomo-pomo-app.vercel.app">
@@ -17,7 +17,7 @@
 <p align="center">
   <a href="https://pomo-pomo-app.vercel.app"><strong>Visit Website</strong></a>
   &nbsp;&middot;&nbsp;
-  <a href="https://github.com/SubashSK777/Pomo-Pomo/releases/latest"><strong>Download v1.1.2</strong></a>
+  <a href="https://github.com/SubashSK777/Pomo-Pomo/releases/latest"><strong>Download v2.0.0</strong></a>
   &nbsp;&middot;&nbsp;
   <a href="CHANGELOG.md"><strong>Changelog</strong></a>
 </p>
@@ -29,11 +29,11 @@
 > Always within glance. Never in the way.
 
 <p align="center">
-  <img src="assets/pomo-pomo-demo.gif" width="780" alt="Pomo Pomo Live Walkthrough" />
+  <img src="assets/pomo-pomo-demo.gif" width="780" alt="Pomo Pomo v2.0.0 Walkthrough" />
 </p>
 
 <p align="center">
-  <img src="assets/preview-timer.png" width="780" alt="Pomo Pomo Timer Modes" />
+  <img src="assets/preview-timer.png" width="780" alt="Pomo Pomo v2.0.0 Matte Liquid Timer Modes" />
 </p>
 
 ---
@@ -47,7 +47,15 @@
 </p>
 
 <p align="center">
+  <img src="assets/preview-tasks.png" width="780" alt="Google Tasks Integration" />
+</p>
+
+<p align="center">
   <img src="assets/preview-streak.png" width="780" alt="Living Streaks and Cloud Sync" />
+</p>
+
+<p align="center">
+  <img src="assets/preview-appearance.png" width="780" alt="Glow, Sound Chimes & Accent Studio" />
 </p>
 
 <p align="center">
@@ -60,23 +68,23 @@
 
 | | |
 | :--- | :--- |
-| **Always in sight** | Hovers effortlessly above full-screen apps, videos, and editors—reposition anywhere with a single drag. |
+| **Always in sight** | Hovers effortlessly above full-screen apps, videos, and editors—controls appear cleanly only on hover and reposition smoothly with a single drag. |
 | **Two rhythms, zero friction** | Alternate structured Pomodoro sprints and recovery breaks, or enter Flow to capture open-ended deep work. |
+| **Tasks that stay in sync** | Pick an active focus task inside Focus Studio and check it off when done—synced live with your Google Tasks. |
 | **Clarity at a glance** | Compare focused hours against your daily goal, track peak weeks, and light up your streak calendar every day. |
-| **Always yours, everywhere** | Connect Google Drive once so your focus history syncs quietly in the background across every PC. |
-| **Personal down to the glow** | Tailor your daily target, choose custom lighting presets, and keep full control over offline backups. |
-| **Lightweight by design** | Starts in seconds with either a clean Windows installer or a standalone portable app—no account needed. |
+| **Always yours, everywhere** | Connect Google once so both your study history and tasks stay effortlessly in sync across every machine. |
+| **Sound & glow tuned to you** | Pick soft harmonic end-of-session chimes, custom edge colors, and keep full control over local or cloud backups. |
 
 ---
 
 ### Download
 
-Grab the latest edition from **[pomo-pomo-app.vercel.app](https://pomo-pomo-app.vercel.app)** or **[GitHub Releases](https://github.com/SubashSK777/Pomo-Pomo/releases/latest)**:
+Grab the latest **v2.0.0** edition from **[pomo-pomo-app.vercel.app](https://pomo-pomo-app.vercel.app)** or **[GitHub Releases](https://github.com/SubashSK777/Pomo-Pomo/releases/latest)**:
 
 | Edition | Install |
 | :--- | :--- |
-| **Windows Installer** | [`Pomo-Pomo-v1.1.2-Setup.exe`](https://github.com/SubashSK777/Pomo-Pomo/releases/download/v1.1.2/Pomo-Pomo-v1.1.2-Setup.exe) |
-| **Portable App** | [`Pomo-Pomo-v1.1.2-Portable.exe`](https://github.com/SubashSK777/Pomo-Pomo/releases/download/v1.1.2/Pomo-Pomo-v1.1.2-Portable.exe) |
+| **Windows Installer** | [`Pomo-Pomo-v2.0.0-Setup.exe`](https://github.com/SubashSK777/Pomo-Pomo/releases/download/v2.0.0/Pomo-Pomo-v2.0.0-Setup.exe) |
+| **Portable App** | [`Pomo-Pomo-v2.0.0-Portable.exe`](https://github.com/SubashSK777/Pomo-Pomo/releases/download/v2.0.0/Pomo-Pomo-v2.0.0-Portable.exe) |
 
 <details>
 <summary><strong>Install with Scoop</strong></summary>

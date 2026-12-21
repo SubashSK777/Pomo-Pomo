@@ -1,6 +1,12 @@
 :root {
   --neon-color: #f43f5e;
+  --neon-rgb: 244, 63, 94;
   --break-neon-color: #22c55e;
+  --break-rgb: 34, 197, 94;
+  --flow-color: #facc15;
+  --flow-rgb: 250, 204, 21;
+  --active-color: var(--neon-color);
+  --active-rgb: var(--neon-rgb);
 }
 
 * {
@@ -18,360 +24,300 @@ html, body {
   height: 100%;
   overflow: hidden;
   background: transparent;
-  font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
   user-select: none;
   color: #f8fafc;
 }
 
-.widget-shell {
-  position: relative;
+.widget-stage {
   width: 100vw;
   height: 100vh;
-  background: linear-gradient(180deg, rgba(24, 29, 41, 0.96), rgba(11, 14, 20, 0.98));
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 99px;
-  overflow: hidden;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  -webkit-app-region: drag;
-}
-
-.widget-content {
-  position: relative;
-  z-index: 2;
-  height: 100%;
-  padding: 0 9px 2px 8px;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.controls-left,
-.controls-right {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-}
-
-button,
-.mode-switch {
-  -webkit-app-region: no-drag;
-}
-
-/* Circular Hippo Progress Ring */
-.hippo-ring {
-  position: relative;
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  color: #f1f5f9;
-}
-
-.hippo-ring .ring {
-  position: absolute;
-  inset: 0;
-  transform: rotate(-90deg);
-}
-
-.hippo-ring .ring-track {
-  stroke: rgba(255, 255, 255, 0.12);
-}
-
-.hippo-ring .ring-prog {
-  stroke: var(--neon-color);
-  transition: stroke-dashoffset 0.25s linear, stroke 0.2s ease;
-}
-
-.widget-shell.is-break .hippo-ring {
-  color: #dcfce7;
-}
-
-.widget-shell.is-break .hippo-ring .ring-prog {
-  stroke: var(--break-neon-color);
-}
-
-.widget-shell.is-unlimited .hippo-ring {
-  color: #e2e8f0;
-}
-
-.widget-shell.is-unlimited .hippo-ring .ring-track {
-  stroke: rgba(226, 232, 240, 0.28);
-}
-
-.widget-shell.is-unlimited .hippo-ring .ring-prog {
-  opacity: 0;
-}
-
-/* Circular Control Buttons */
-.icon-btn {
-  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.06);
-  color: #cbd5e1;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
-}
-
-.icon-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.13);
-  border-color: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
-}
-
-.icon-btn:active:not(:disabled) {
-  transform: scale(0.92);
-}
-
-.icon-btn:disabled {
-  opacity: 0.34;
-  cursor: default;
-}
-
-.primary-btn {
-  width: 25px;
-  height: 25px;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--neon-color) 78%, #ffffff),
-    color-mix(in srgb, var(--neon-color) 88%, #000000)
-  );
-  border-color: rgba(255, 255, 255, 0.24);
-  color: #ffffff;
-  box-shadow: 0 2px 9px color-mix(in srgb, var(--neon-color) 45%, transparent);
-}
-
-.primary-btn:hover:not(:disabled) {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--neon-color) 86%, #ffffff),
-    var(--neon-color)
-  );
-  border-color: rgba(255, 255, 255, 0.35);
-  color: #ffffff;
-}
-
-.widget-shell.is-break .primary-btn {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--break-neon-color) 75%, #ffffff),
-    color-mix(in srgb, var(--break-neon-color) 88%, #000000)
-  );
-  box-shadow: 0 2px 9px color-mix(in srgb, var(--break-neon-color) 42%, transparent);
-  color: #ffffff;
-}
-
-.widget-shell.is-unlimited .primary-btn {
-  background: linear-gradient(180deg, #f8fafc, #94a3b8);
-  border-color: rgba(255, 255, 255, 0.38);
-  color: #0b0e14;
-  box-shadow: 0 2px 8px rgba(226, 232, 240, 0.24);
-}
-
-.widget-shell.is-unlimited .primary-btn:hover:not(:disabled) {
-  background: linear-gradient(180deg, #ffffff, #cbd5e1);
-  color: #0b0e14;
-}
-
-.reset-btn {
-  width: 22px;
-  height: 22px;
-}
-
-.skip-btn {
-  width: 22px;
-  height: 22px;
-  color: color-mix(in srgb, var(--break-neon-color) 72%, #ffffff);
-  background: color-mix(in srgb, var(--break-neon-color) 16%, transparent);
-  border-color: color-mix(in srgb, var(--break-neon-color) 40%, transparent);
-}
-
-.skip-btn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--break-neon-color) 28%, transparent);
-  border-color: color-mix(in srgb, var(--break-neon-color) 60%, transparent);
-  color: #ffffff;
-}
-
-.exit-btn {
-  width: 22px;
-  height: 22px;
-  color: #94a3b8;
-}
-
-.exit-btn:hover:not(:disabled) {
-  background: rgba(244, 63, 94, 0.24);
-  border-color: rgba(244, 63, 94, 0.45);
-  color: #fda4af;
-}
-
-/* Center Digital Readout */
-.timer-center {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  line-height: 1.04;
-  cursor: move;
-}
-
-.timer-value {
-  font-family: 'JetBrains Mono', Consolas, monospace;
-  font-size: 14.5px;
-  font-weight: 800;
-  letter-spacing: 0.5px;
-  color: #f8fafc;
-  font-variant-numeric: tabular-nums;
-}
-
-.timer-meta {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  margin-top: 2px;
-  font-size: 7.5px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  color: #94a3b8;
-  white-space: nowrap;
-}
-
-.meta-dot {
-  opacity: 0.45;
-}
-
-.today-accent {
-  color: color-mix(in srgb, var(--neon-color) 72%, #ffffff);
-}
-
-.widget-shell.is-break .today-accent {
-  color: color-mix(in srgb, var(--break-neon-color) 72%, #ffffff);
-}
-
-.widget-shell.is-unlimited .today-accent {
-  color: #e2e8f0;
-}
-
-/* Mode Capsule Switch */
-.mode-switch {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px;
-  gap: 2px;
-  background: rgba(0, 0, 0, 0.42);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 99px;
-}
-
-.mode-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 21px;
-  height: 21px;
-  border: none;
-  border-radius: 50%;
   background: transparent;
-  color: #64748b;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
 }
 
-.mode-btn:hover {
-  color: #e2e8f0;
-}
-
-.mode-btn.active {
-  background: color-mix(in srgb, var(--neon-color) 24%, transparent);
-  color: color-mix(in srgb, var(--neon-color) 72%, #ffffff);
-}
-
-.widget-shell.is-break .mode-btn.active {
-  background: color-mix(in srgb, var(--break-neon-color) 24%, transparent);
-  color: color-mix(in srgb, var(--break-neon-color) 72%, #ffffff);
-}
-
-#mode_unlimited.active {
-  background: rgba(226, 232, 240, 0.18);
-  color: #f8fafc;
-}
-
-/* Streak Flame Pill */
-.stats-btn {
+.widget-shell {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  height: 24px;
-  padding: 0 7px;
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  border-radius: 99px;
-  background: rgba(255, 255, 255, 0.06);
-  color: #cbd5e1;
-  font-family: inherit;
-  font-size: 9.5px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  justify-content: center;
+  --active-color: var(--neon-color);
+  --active-rgb: var(--neon-rgb);
 }
 
-.stats-btn:hover {
-  background: rgba(255, 255, 255, 0.13);
-  border-color: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
+.widget-shell.is-break {
+  --active-color: var(--break-neon-color);
+  --active-rgb: var(--break-rgb);
 }
 
-.streak-pill {
-  line-height: 1;
-  color: #cbd5e1;
+.widget-shell.is-unlimited {
+  --active-color: var(--flow-color);
+  --active-rgb: var(--flow-rgb);
 }
 
-.streak-pill.has-streak {
-  color: #f8fafc;
+/* Instant Play / Pause Icon Swap */
+.widget-shell.is-playing #play_icon {
+  display: none;
 }
 
-/* Recessed Bottom Progress Track */
-.neon-track {
+.widget-shell:not(.is-playing) #pause_icon {
+  display: none;
+}
+
+/* Invisible pointer bridge spanning the gap between capsule and detached circles */
+.hover-bridge {
   position: absolute;
-  left: 20px;
-  right: 20px;
-  bottom: 0;
-  height: 2.5px;
-  background: rgba(255, 255, 255, 0.06);
-  border-radius: 99px;
-  z-index: 3;
-  overflow: hidden;
+  top: -6px;
+  bottom: -6px;
+  left: -40px;
+  right: -40px;
   pointer-events: none;
 }
 
-.neon-line {
-  height: 100%;
-  width: 0%;
-  border-radius: 99px;
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--neon-color) 85%, #000),
-    var(--neon-color),
-    color-mix(in srgb, var(--neon-color) 65%, #fff)
-  );
-  box-shadow: 0 0 8px var(--neon-color), 0 0 14px var(--neon-color);
-  transition: width 0.25s linear, background 0.25s ease, box-shadow 0.25s ease;
+.widget-shell.is-hovered .hover-bridge {
+  pointer-events: auto;
 }
 
-.neon-line.progress-bar-break {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--break-neon-color) 85%, #000),
-    var(--break-neon-color),
-    color-mix(in srgb, var(--break-neon-color) 65%, #fff)
-  );
-  box-shadow: 0 0 8px var(--break-neon-color), 0 0 14px var(--break-neon-color);
+/* Matte Liquid Charcoal Capsule (Strictly Light Tinted Selected Color Outline, Zero White) */
+.widget-pill {
+  position: relative;
+  z-index: 2;
+  height: 36px;
+  padding: 0 7px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  cursor: grab;
+  overflow: hidden;
+  background: linear-gradient(180deg, #1d2028 0%, #15171d 55%, #101217 100%);
+  border: 1px solid rgba(var(--active-rgb), 0.36);
+  box-shadow: none;
+  transition: border-color 0.25s ease;
+}
+
+.widget-pill:active,
+.widget-shell.is-dragging .widget-pill {
+  cursor: grabbing;
+}
+
+.controls-left {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+/* Uniform 24px Inner Circular Buttons */
+.circle-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: none;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  transition: transform 0.14s ease, filter 0.18s ease, background 0.18s ease;
+}
+
+.circle-btn:active {
+  transform: scale(0.92);
+}
+
+/* Play/Pause Button: Matte Accent Color */
+.act-btn {
+  background:
+    radial-gradient(circle at 34% 26%, rgba(255, 255, 255, 0.26) 0%, transparent 56%),
+    linear-gradient(180deg, rgba(var(--active-rgb), 0.96), rgba(var(--active-rgb), 0.82));
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.widget-shell.is-unlimited .act-btn {
+  color: #18181b;
+}
+
+.act-btn:hover {
+  filter: brightness(1.08);
+  transform: scale(1.04);
+}
+
+/* Reset & Skip: Matte Dark Charcoal (Zero White Outline) */
+.glass-btn {
+  background: linear-gradient(180deg, #272b34 0%, #191b22 100%);
+  border: 1px solid #13151b;
+  color: rgba(226, 232, 240, 0.85);
+  box-shadow: none;
+}
+
+.glass-btn:hover {
+  background: linear-gradient(180deg, #303540 0%, #1f222b 100%);
+  color: #ffffff;
+}
+
+/* Center Digital Time + Lightly Tinted State Pill */
+.timer-center {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 2px;
+  flex-shrink: 0;
+}
+
+.timer-digits {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.25px;
+  line-height: 1;
+  color: #f8fafc;
+}
+
+.state-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 17px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  line-height: 1;
+  text-transform: uppercase;
+  color: rgb(var(--active-rgb));
+  background: rgba(var(--active-rgb), 0.14);
+  border: 1px solid rgba(var(--active-rgb), 0.30);
+  transition: color 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+}
+
+/* Matte Recessed Mode Toggle [Hippo | Infinity] */
+.mode-switch {
+  position: relative;
+  z-index: 2;
+  height: 26px;
+  padding: 2.5px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #13151b 0%, #191c24 100%);
+  border: 1px solid #0e1015;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.mode-btn {
+  width: 24px;
+  height: 21px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(203, 213, 225, 0.55);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.mode-btn:hover {
+  color: rgba(241, 245, 249, 0.90);
+}
+
+.mode-btn.active {
+  background: linear-gradient(180deg, #2d323e 0%, #20242d 100%);
+  border-color: #161920;
+  color: #f8fafc;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+/* Inset Thin Bottom-Edge Neon Progress Line (Strictly Inside Curved End Caps) */
+.neon-track {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: 0;
+  height: 2.5px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.neon-bar {
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: rgb(var(--active-rgb));
+  box-shadow: 0 0 6px rgba(var(--active-rgb), 0.72);
+  transition: width 0.26s linear, background 0.25s ease, box-shadow 0.25s ease;
+}
+
+/* Detached Hover Circles (Matched to Play/Pause Accent Color) */
+.detached-circle {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: none;
+  background:
+    radial-gradient(circle at 34% 26%, rgba(255, 255, 255, 0.26) 0%, transparent 56%),
+    linear-gradient(180deg, rgba(var(--active-rgb), 0.96), rgba(var(--active-rgb), 0.82));
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: none;
+  transition:
+    transform 0.30s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.24s ease,
+    filter 0.18s ease,
+    color 0.25s ease,
+    background 0.25s ease;
+}
+
+.widget-shell.is-unlimited .detached-circle {
+  color: #18181b;
+}
+
+.circle-left {
+  right: calc(100% + 8px);
+  transform: translate(14px, -50%) scale(0.72);
+}
+
+.circle-right {
+  left: calc(100% + 8px);
+  transform: translate(-14px, -50%) scale(0.72);
+}
+
+.widget-shell.is-hovered .circle-left,
+.widget-shell.is-hovered .circle-right {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(0, -50%) scale(1);
+}
+
+.detached-circle:hover {
+  filter: brightness(1.08);
+}
+
+.detached-circle:active {
+  transform: translate(0, -50%) scale(0.92);
 }
