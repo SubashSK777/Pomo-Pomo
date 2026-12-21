@@ -1,0 +1,34 @@
+# Pomo Pomo — Minimal Floating Pomodoro Timer & Focus Studio
+
+> Pomo Pomo is a free, open-source minimal Pomodoro timer and floating desktop Focus Studio for Windows 10 and Windows 11, built with Electron and offline-first SQLite.
+
+- Website: https://pomo-pomo-app.vercel.app
+- GitHub Repository: https://github.com/SubashSK777/Pomo-Pomo
+- Latest Release (v2.0.0): https://github.com/SubashSK777/Pomo-Pomo/releases/latest
+- Author: Subash Kumar K (https://github.com/SubashSK777)
+- License: GNU GPL v3
+
+## Overview
+
+Pomo Pomo pairs an always-on-top `368x48` matte dark obsidian floating capsule with a 5-tab companion **Focus Studio** (`848x640`). Secondary controls (`Menu` and `Close`) stay hidden until hover so the timer stays minimal above full-screen editors, browsers, and lectures.
+
+## Core Pomodoro & Focus Features
+
+- **Minimal Floating Capsule (`368x48`)**: Always-on-top across desktops and full-screen windows, hover-reveal Menu and Close circles, smooth High-DPI cursor dragging, and subtle bottom progress track.
+- **Classic Pomodoro Intervals**: `25:00` Focus, `05:00` Short Relax, and `15:00` Long Relax every 4th completed Pomodoro, with a break-only Skip Relax control.
+- **Flow Mode (`∞`)**: One-click switch to an open-ended count-up stopwatch for unstructured deep work.
+- **Focus Studio Analytics**: Daily goal progress bar, `7D` / `14D` / `30D` Pomodoro vs. Flow stacked bar charts, and an adaptive multi-week Study Streak Heatmap (26 weeks default, 14-104 weeks responsive).
+- **Google Tasks Integration**: Browse task lists, add study tasks, pin an Active Focus Task (displayed on capsule hover), and mark tasks complete with live sync.
+- **Harmonic Sound & Glow Themes**: Web Audio synthesized timer-end chimes (`Crystal Chime`, `Soft Bell`, `Zen Tone`), volume slider, 5 curated themes (`Crimson`, `Cyan`, `Violet`, `Emerald`, `Amber`), and custom Focus/Break hex pickers.
+- **Offline-First SQLite & Optional Google Drive Sync**: Stores study data locally in `study.db` with `.json`/`.db` Export & Import (`Merge` or `Replace`), plus optional DPAPI-encrypted Google Drive OAuth 2.0 + PKCE auto-sync.
+
+## Installation (Windows)
+
+- **Windows Installer**: `Pomo-Pomo-v2.0.0-Setup.exe`
+- **Portable App**: `Pomo-Pomo-v2.0.0-Portable.exe`
+- **Scoop**:
+  ```powershell
+  scoop bucket add pomo-pomo https://github.com/SubashSK777/Pomo-Pomo
+  scoop install pomo-pomo
+  ```
+- **From Source**: `git clone https://github.com/SubashSK777/Pomo-Pomo.git && cd Pomo-Pomo && npm install && npm start`

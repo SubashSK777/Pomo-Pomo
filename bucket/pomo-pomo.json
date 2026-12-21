@@ -1,6 +1,6 @@
 {
   "version": "2.0.0",
-  "description": "Minimal desktop focus timer crafted for deep work, Google Tasks flow, and Google Drive continuity.",
+  "description": "Pomo Pomo: Minimal floating Pomodoro timer and focus studio for Windows with 25/5/15 cycles, Flow mode, Google Tasks, streak heatmaps, and Google Drive sync.",
   "homepage": "https://pomo-pomo-app.vercel.app",
   "license": "ISC",
   "architecture": {

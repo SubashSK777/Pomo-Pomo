@@ -1,7 +1,7 @@
 {
   "name": "pomo-pomo",
   "version": "2.0.0",
-  "description": "An unobtrusive desktop focus timer crafted for deep work, daily clarity, and effortless continuity.",
+  "description": "Pomo Pomo: Minimal floating Pomodoro timer & focus studio for Windows—with 25/5/15 Pomodoro cycles, Flow mode, Google Tasks, streak heatmaps, and Google Drive sync.",
   "homepage": "https://pomo-pomo-app.vercel.app",
   "repository": {
     "type": "git",
@@ -13,7 +13,22 @@
     "build": "electron-builder --win",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": [],
+  "keywords": [
+    "pomodoro",
+    "pomodoro-timer",
+    "minimal-pomodoro",
+    "pomodoro-app",
+    "floating-pomodoro",
+    "focus-timer",
+    "study-timer",
+    "deep-work",
+    "productivity",
+    "streak-tracker",
+    "google-tasks",
+    "electron",
+    "windows",
+    "desktop-widget"
+  ],
   "author": "Subash Kumar K",
   "license": "ISC",
   "dependencies": {
