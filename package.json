@@ -41,7 +41,11 @@
   "build": {
     "appId": "com.subashsk777.pomopomo",
     "productName": "Pomo Pomo",
-    "asar": false,
+    "asar": true,
+    "asarUnpack": [
+      "icon.png",
+      "icon.ico"
+    ],
     "directories": {
       "output": "dist"
     },

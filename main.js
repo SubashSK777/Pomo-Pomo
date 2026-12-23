@@ -14,6 +14,20 @@ let savePosTimer = null
 let hasPendingDriveUpload = false
 let driveSyncTimer = null
 let quitSyncStarted = false
+let backendReadyPromise = null
+
+function getUnpackedIconPath(fileName) {
+  const normal = path.join(__dirname, fileName)
+  if (!app.isPackaged) return normal
+  const unpacked = normal.replace(/app\.asar([\\/])/i, 'app.asar.unpacked$1')
+  return fs.existsSync(unpacked) ? unpacked : normal
+}
+
+async function ensureBackendReady() {
+  if (backendReadyPromise) {
+    await backendReadyPromise
+  }
+}
 
 const WIDGET_WIDTH = 368
 const WIDGET_HEIGHT = 48
@@ -58,8 +72,14 @@ if (!gotTheLock) {
 } else {
   app.on('second-instance', () => {
     if (mainWindow && !mainWindow.isDestroyed()) {
+      const wasVisible = mainWindow.isVisible()
       mainWindow.show()
       mainWindow.focus()
+      if (wasVisible) {
+        openStatsWindow()
+      }
+    } else {
+      openStatsWindow()
     }
   })
 }
@@ -251,7 +271,7 @@ function createWindow(display) {
     x,
     y,
     skipTaskbar: true,
-    icon: path.join(__dirname, 'icon.png'),
+    icon: getUnpackedIconPath('icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -334,7 +354,7 @@ function openStatsWindow() {
     thickFrame: false,
     hasShadow: false,
     title: 'Pomo Pomo — Focus Studio',
-    icon: path.join(__dirname, 'icon.png'),
+    icon: getUnpackedIconPath('icon.png'),
     backgroundColor: '#00000000',
     autoHideMenuBar: true,
     webPreferences: {
@@ -372,7 +392,7 @@ function toggleStatsWindow() {
 }
 
 function createTray() {
-  const iconPath = path.join(__dirname, 'icon.png')
+  const iconPath = getUnpackedIconPath('icon.png')
   tray = new Tray(iconPath)
 
   const contextMenu = Menu.buildFromTemplate([
@@ -410,11 +430,13 @@ function createTray() {
 
   tray.setToolTip('Pomo Pomo — Focus & Study Tracker')
   tray.setContextMenu(contextMenu)
+  tray.on('click', () => toggleStatsWindow())
   tray.on('double-click', () => openStatsWindow())
 }
 
 function registerIpc() {
-  ipcMain.handle('study:record-progress', (_event, payload) => {
+  ipcMain.handle('study:record-progress', async (_event, payload) => {
+    await ensureBackendReady()
     const p = payload || {}
     const res = studyDb.recordProgress(p)
     broadcastStudyUpdate()
@@ -428,6 +450,10 @@ function registerIpc() {
   })
 
   ipcMain.on('study:flush-sync', (event, payload) => {
+    if (!studyDb) {
+      event.returnValue = { skipped: true }
+      return
+    }
     try {
       const p = payload || {}
       const res = studyDb.recordProgress(p)
@@ -441,7 +467,8 @@ function registerIpc() {
     }
   })
 
-  ipcMain.handle('study:get-today', () => {
+  ipcMain.handle('study:get-today', async () => {
+    await ensureBackendReady()
     const summary = studyDb.getSummary(14)
     return {
       today: summary.today,
@@ -454,20 +481,23 @@ function registerIpc() {
     }
   })
 
-  ipcMain.handle('study:get-summary', (_event, payload) => {
+  ipcMain.handle('study:get-summary', async (_event, payload) => {
+    await ensureBackendReady()
     if (payload && typeof payload === 'object') {
       return studyDb.getSummary(payload.days, payload.heatmapDays)
     }
     return studyDb.getSummary(payload)
   })
 
-  ipcMain.handle('study:set-setting', (_event, { key, value }) => {
+  ipcMain.handle('study:set-setting', async (_event, { key, value }) => {
+    await ensureBackendReady()
     studyDb.setSetting(key, value)
     broadcastStudyUpdate()
     return true
   })
 
-  ipcMain.handle('study:get-setting', (_event, { key, fallback }) => {
+  ipcMain.handle('study:get-setting', async (_event, { key, fallback }) => {
+    await ensureBackendReady()
     return studyDb.getSetting(key, fallback)
   })
 
@@ -528,39 +558,46 @@ function registerIpc() {
     return importDataDialog()
   })
 
-  ipcMain.handle('gdrive:get-status', () => {
+  ipcMain.handle('gdrive:get-status', async () => {
+    await ensureBackendReady()
     return driveSync.getStatus()
   })
 
-  ipcMain.handle('gdrive:save-credentials', (_event, creds) => {
+  ipcMain.handle('gdrive:save-credentials', async (_event, creds) => {
+    await ensureBackendReady()
     const status = driveSync.saveCredentials(creds || {})
     broadcastDriveStatus()
     return status
   })
 
   ipcMain.handle('gdrive:connect', async (_event, creds) => {
+    await ensureBackendReady()
     const status = await driveSync.connect(creds || null)
     broadcastDriveStatus()
     return status
   })
 
-  ipcMain.handle('gdrive:disconnect', () => {
+  ipcMain.handle('gdrive:disconnect', async () => {
+    await ensureBackendReady()
     const status = driveSync.disconnect()
     broadcastDriveStatus()
     return status
   })
 
-  ipcMain.handle('gdrive:set-auto-sync', (_event, enabled) => {
+  ipcMain.handle('gdrive:set-auto-sync', async (_event, enabled) => {
+    await ensureBackendReady()
     const status = driveSync.setAutoSync(enabled)
     broadcastDriveStatus()
     return status
   })
 
   ipcMain.handle('gdrive:sync-up', async () => {
+    await ensureBackendReady()
     return runDriveUpload()
   })
 
   ipcMain.handle('gdrive:restore', async () => {
+    await ensureBackendReady()
     return syncFromDriveWithPrompt()
   })
 
@@ -569,7 +606,8 @@ function registerIpc() {
     return true
   })
 
-  ipcMain.handle('gdrive:open-drive-folder', () => {
+  ipcMain.handle('gdrive:open-drive-folder', async () => {
+    await ensureBackendReady()
     const st = driveSync.getStatus()
     const url = st.folderId
       ? `https://drive.google.com/drive/folders/${encodeURIComponent(st.folderId)}`
@@ -579,14 +617,17 @@ function registerIpc() {
   })
 
   ipcMain.handle('gtasks:list-lists', async () => {
+    await ensureBackendReady()
     return driveSync.getTaskLists()
   })
 
   ipcMain.handle('gtasks:list-tasks', async (_event, payload = {}) => {
+    await ensureBackendReady()
     return driveSync.getTasks(payload.listId || '@default', payload.showCompleted !== false)
   })
 
   ipcMain.handle('gtasks:create-task', async (_event, payload = {}) => {
+    await ensureBackendReady()
     return driveSync.createTask(payload.listId || '@default', {
       title: payload.title || '',
       notes: payload.notes || ''
@@ -594,6 +635,7 @@ function registerIpc() {
   })
 
   ipcMain.handle('gtasks:toggle-task', async (_event, payload = {}) => {
+    await ensureBackendReady()
     const updated = await driveSync.updateTaskStatus(
       payload.listId || '@default',
       payload.taskId,
@@ -607,7 +649,8 @@ function registerIpc() {
     return updated
   })
 
-  ipcMain.handle('gtasks:set-active', (_event, payload = {}) => {
+  ipcMain.handle('gtasks:set-active', async (_event, payload = {}) => {
+    await ensureBackendReady()
     studyDb.setSetting('active_task_list_id', String(payload.listId || '@default'))
     studyDb.setSetting('active_task_id', String(payload.id || ''))
     studyDb.setSetting('active_task_title', String(payload.title || ''))
@@ -746,24 +789,41 @@ function migrateLegacyDatabase(targetDbPath) {
   }
 }
 
-app.whenReady().then(async () => {
-  app.setName('Pomo Pomo')
+async function initBackend(primaryDisplay) {
   const dbPath = resolveDatabasePath()
   migrateLegacyDatabase(dbPath)
 
-  studyDb = new StudyDB(dbPath)
-  await studyDb.init()
+  const db = new StudyDB(dbPath)
+  await db.init()
+  studyDb = db
 
   driveSync = new GoogleDriveSync({
     userDataDir: app.getPath('userData'),
     bundledConfigPath: path.join(__dirname, 'gdrive-oauth.json')
   })
 
-  registerIpc()
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    const savedBounds = getInitialWidgetBounds(primaryDisplay)
+    const curBounds = mainWindow.getBounds()
+    if (savedBounds.x !== curBounds.x || savedBounds.y !== curBounds.y) {
+      mainWindow.setBounds({ x: savedBounds.x, y: savedBounds.y, width: WIDGET_WIDTH, height: WIDGET_HEIGHT })
+    }
+  }
+
+  broadcastStudyUpdate()
+  broadcastDriveStatus()
+  startupCloudMerge()
+}
+
+app.whenReady().then(() => {
+  app.setName('Pomo Pomo')
   const primaryDisplay = screen.getPrimaryDisplay()
+  registerIpc()
+  backendReadyPromise = initBackend(primaryDisplay).catch((err) => {
+    console.error('Failed to initialize backend:', err)
+  })
   createWindow(primaryDisplay)
   createTray()
-  startupCloudMerge()
 })
 
 app.on('before-quit', (event) => {

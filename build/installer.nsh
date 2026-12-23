@@ -78,6 +78,17 @@
     FunctionEnd
   !macroend
 
+  !macro customFinishPage
+    Function LaunchPomoPomoNonBlocking
+      Exec '"$WINDIR\explorer.exe" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"'
+    FunctionEnd
+
+    !define MUI_FINISHPAGE_RUN
+    !define MUI_FINISHPAGE_RUN_TEXT "Run Pomo Pomo"
+    !define MUI_FINISHPAGE_RUN_FUNCTION "LaunchPomoPomoNonBlocking"
+    !insertmacro MUI_PAGE_FINISH
+  !macroend
+
   !macro customInstall
     CreateDirectory "$DbFolder"
     CreateDirectory "$INSTDIR\resources"
