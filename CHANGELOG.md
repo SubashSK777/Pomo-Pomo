@@ -4,6 +4,16 @@ All notable changes to **Pomo Pomo** are documented in this file.
 
 ---
 
+## [v2.1.0] — 2026-12-23
+
+### Flow Mode Color Customization, Faster Cold Launch & Setup Polish
+- **Flow Mode Color Customization:** Added full color customization for Flow (`∞`) mode via `flow_neon_color` (`db.js`), a new **Flow Neon Color** row with 7 preset swatches and a custom hex picker in **Appearance** (`template/stats.html`, `template/js/stats.js`, `template/css/stats.css`), and a 3-capsule live preview strip showing **FOCUS**, **RELAX**, and **FLOW** side by side.
+- **Adaptive Flow Contrast Ink:** Added luminance-aware contrast ink calculation (`getContrastInk` in `template/js/main.js`, `isLightColorHex` in `template/js/stats.js`, `--flow-ink` in `template/css/style.css`) so bright or dark custom Flow colors keep icons crisp across Play/Pause, badges, borders, neon edge tracks, and detached hover circles.
+- **Single-Click Launch & Fast Startup:** Enabled `asar: true` packaging (`package.json`), deferred heavy startup work until window creation, and updated single-instance focus handling (`main.js`) so launching from the Start Menu or tray responds smoothly in a single click.
+- **Non-Blocking NSIS Finish:** Reworked Setup finish launch hooks in `build/installer.nsh` so the installer completes cleanly without hanging.
+
+---
+
 ## [v2.0.0] — 2026-12-21
 
 ### Matte Liquid Capsule, Google Tasks & Timer Chimes

@@ -1,12 +1,16 @@
 :root {
   --neon-color: #f43f5e;
   --neon-rgb: 244, 63, 94;
+  --focus-ink: #ffffff;
   --break-neon-color: #22c55e;
   --break-rgb: 34, 197, 94;
+  --break-ink: #ffffff;
   --flow-color: #facc15;
   --flow-rgb: 250, 204, 21;
+  --flow-ink: #18181b;
   --active-color: var(--neon-color);
   --active-rgb: var(--neon-rgb);
+  --active-ink: var(--focus-ink);
 }
 
 * {
@@ -45,16 +49,19 @@ html, body {
   justify-content: center;
   --active-color: var(--neon-color);
   --active-rgb: var(--neon-rgb);
+  --active-ink: var(--focus-ink);
 }
 
 .widget-shell.is-break {
   --active-color: var(--break-neon-color);
   --active-rgb: var(--break-rgb);
+  --active-ink: var(--break-ink);
 }
 
 .widget-shell.is-unlimited {
   --active-color: var(--flow-color);
   --active-rgb: var(--flow-rgb);
+  --active-ink: var(--flow-ink);
 }
 
 /* Instant Play / Pause Icon Swap */
@@ -135,12 +142,8 @@ html, body {
   background:
     radial-gradient(circle at 34% 26%, rgba(255, 255, 255, 0.26) 0%, transparent 56%),
     linear-gradient(180deg, rgba(var(--active-rgb), 0.96), rgba(var(--active-rgb), 0.82));
-  color: #ffffff;
+  color: var(--active-ink);
   box-shadow: none;
-}
-
-.widget-shell.is-unlimited .act-btn {
-  color: #18181b;
 }
 
 .act-btn:hover {
@@ -277,7 +280,7 @@ html, body {
   background:
     radial-gradient(circle at 34% 26%, rgba(255, 255, 255, 0.26) 0%, transparent 56%),
     linear-gradient(180deg, rgba(var(--active-rgb), 0.96), rgba(var(--active-rgb), 0.82));
-  color: #ffffff;
+  color: var(--active-ink);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -291,10 +294,6 @@ html, body {
     filter 0.18s ease,
     color 0.25s ease,
     background 0.25s ease;
-}
-
-.widget-shell.is-unlimited .detached-circle {
-  color: #18181b;
 }
 
 .circle-left {

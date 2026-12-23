@@ -53,32 +53,47 @@ function formatTimer(totalSec) {
   return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`
 }
 
-function hexToRgbTriplet(hex) {
+function hexToRgbValues(hex) {
   const clean = String(hex || '').replace('#', '').trim()
   if (clean.length === 3) {
     const r = parseInt(clean[0] + clean[0], 16)
     const g = parseInt(clean[1] + clean[1], 16)
     const b = parseInt(clean[2] + clean[2], 16)
-    if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) return `${r}, ${g}, ${b}`
+    if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) return [r, g, b]
   }
   if (clean.length === 6) {
     const r = parseInt(clean.slice(0, 2), 16)
     const g = parseInt(clean.slice(2, 4), 16)
     const b = parseInt(clean.slice(4, 6), 16)
-    if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) return `${r}, ${g}, ${b}`
+    if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) return [r, g, b]
   }
-  return '244, 63, 94'
+  return [244, 63, 94]
+}
+
+function getContrastInk(rgb) {
+  const luma = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255
+  return luma > 0.68 ? '#18181b' : '#ffffff'
 }
 
 function applyAppearance(appearance) {
   if (!appearance) return
   if (appearance.neonColor) {
+    const rgb = hexToRgbValues(appearance.neonColor)
     document.documentElement.style.setProperty('--neon-color', appearance.neonColor)
-    document.documentElement.style.setProperty('--neon-rgb', hexToRgbTriplet(appearance.neonColor))
+    document.documentElement.style.setProperty('--neon-rgb', rgb.join(', '))
+    document.documentElement.style.setProperty('--focus-ink', getContrastInk(rgb))
   }
   if (appearance.breakNeonColor) {
+    const rgb = hexToRgbValues(appearance.breakNeonColor)
     document.documentElement.style.setProperty('--break-neon-color', appearance.breakNeonColor)
-    document.documentElement.style.setProperty('--break-rgb', hexToRgbTriplet(appearance.breakNeonColor))
+    document.documentElement.style.setProperty('--break-rgb', rgb.join(', '))
+    document.documentElement.style.setProperty('--break-ink', getContrastInk(rgb))
+  }
+  if (appearance.flowNeonColor) {
+    const rgb = hexToRgbValues(appearance.flowNeonColor)
+    document.documentElement.style.setProperty('--flow-color', appearance.flowNeonColor)
+    document.documentElement.style.setProperty('--flow-rgb', rgb.join(', '))
+    document.documentElement.style.setProperty('--flow-ink', getContrastInk(rgb))
   }
   if (typeof appearance.soundEnabled === 'boolean') {
     soundEnabled = appearance.soundEnabled

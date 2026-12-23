@@ -73,6 +73,7 @@ class StudyDB {
     this._ensureSetting('last_mode', 'pomodoro')
     this._ensureSetting('neon_color', '#f43f5e')
     this._ensureSetting('break_neon_color', '#22c55e')
+    this._ensureSetting('flow_neon_color', '#facc15')
     this._ensureSetting('theme_accent', '#f43f5e')
     this._ensureSetting('sound_enabled', 'true')
     this._ensureSetting('sound_preset', 'crystal')
@@ -317,6 +318,7 @@ class StudyDB {
     const appearance = {
       neonColor: this.getSetting('neon_color', '#f43f5e'),
       breakNeonColor: this.getSetting('break_neon_color', '#22c55e'),
+      flowNeonColor: this.getSetting('flow_neon_color', '#facc15'),
       themeAccent: this.getSetting('theme_accent', '#f43f5e'),
       soundEnabled: this.getSetting('sound_enabled', 'true') !== 'false',
       soundPreset: this.getSetting('sound_preset', 'crystal'),

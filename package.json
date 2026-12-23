@@ -1,6 +1,6 @@
 {
   "name": "pomo-pomo",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Pomo Pomo: Minimal floating Pomodoro timer & focus studio for Windows—with 25/5/15 Pomodoro cycles, Flow mode, Google Tasks, streak heatmaps, and Google Drive sync.",
   "homepage": "https://pomo-pomo-app.vercel.app",
   "repository": {

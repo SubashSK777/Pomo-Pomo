@@ -195,14 +195,24 @@ function formatTimeRange(startIso, endIso) {
   }
 }
 
+function isLightColorHex(hex) {
+  const rgb = hexToRgb(hex)
+  return (0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b) / 255 > 0.68
+}
+
 function applyAppearance(appearance) {
   if (!appearance) return
   const focusNeon = appearance.neonColor || '#f43f5e'
   const breakNeon = appearance.breakNeonColor || '#22c55e'
+  const flowNeon = appearance.flowNeonColor || '#facc15'
   const accent = appearance.themeAccent || '#f43f5e'
 
   document.documentElement.style.setProperty('--focus-neon', focusNeon)
+  document.documentElement.style.setProperty('--focus-ink', isLightColorHex(focusNeon) ? '#18181b' : '#ffffff')
   document.documentElement.style.setProperty('--break-neon', breakNeon)
+  document.documentElement.style.setProperty('--break-ink', isLightColorHex(breakNeon) ? '#18181b' : '#ffffff')
+  document.documentElement.style.setProperty('--flow-neon', flowNeon)
+  document.documentElement.style.setProperty('--flow-ink', isLightColorHex(flowNeon) ? '#18181b' : '#ffffff')
   document.documentElement.style.setProperty('--accent', accent)
   const accentRgb = hexToRgb(accent)
   document.documentElement.style.setProperty('--accent-rgb', `${accentRgb.r}, ${accentRgb.g}, ${accentRgb.b}`)
@@ -210,14 +220,19 @@ function applyAppearance(appearance) {
 
   const focusPicker = document.getElementById('focus_color_picker')
   const breakPicker = document.getElementById('break_color_picker')
+  const flowPicker = document.getElementById('flow_color_picker')
   if (focusPicker) focusPicker.value = focusNeon
   if (breakPicker) breakPicker.value = breakNeon
+  if (flowPicker) flowPicker.value = flowNeon
 
   document.querySelectorAll('#focus_swatches .color-swatch').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.color.toLowerCase() === focusNeon.toLowerCase())
   })
   document.querySelectorAll('#break_swatches .color-swatch').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.color.toLowerCase() === breakNeon.toLowerCase())
+  })
+  document.querySelectorAll('#flow_swatches .color-swatch').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.color.toLowerCase() === flowNeon.toLowerCase())
   })
   document.querySelectorAll('#accent_swatches .accent-chip').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.color.toLowerCase() === accent.toLowerCase())
@@ -706,6 +721,13 @@ document.querySelectorAll('#break_swatches .color-swatch').forEach((btn) => {
 })
 document.getElementById('break_color_picker').addEventListener('input', (e) => {
   saveColorSetting('break_neon_color', e.target.value)
+})
+
+document.querySelectorAll('#flow_swatches .color-swatch').forEach((btn) => {
+  btn.addEventListener('click', () => saveColorSetting('flow_neon_color', btn.dataset.color))
+})
+document.getElementById('flow_color_picker').addEventListener('input', (e) => {
+  saveColorSetting('flow_neon_color', e.target.value)
 })
 
 document.querySelectorAll('#accent_swatches .accent-chip').forEach((btn) => {

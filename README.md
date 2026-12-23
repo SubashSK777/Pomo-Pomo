@@ -22,7 +22,7 @@
 <p align="center">
   <a href="https://pomo-pomo-app.vercel.app"><strong>Visit Website</strong></a>
   &nbsp;&middot;&nbsp;
-  <a href="https://github.com/SubashSK777/Pomo-Pomo/releases/latest"><strong>Download v2.0.0</strong></a>
+  <a href="https://github.com/SubashSK777/Pomo-Pomo/releases/latest"><strong>Download v2.1.0</strong></a>
   &nbsp;&middot;&nbsp;
   <a href="#why-pomo-pomo"><strong>Why Pomo Pomo</strong></a>
   &nbsp;&middot;&nbsp;
@@ -46,7 +46,7 @@ Most Pomodoro apps either fill your screen with noisy dashboards or strip away u
 - **Native Google Tasks Flow** — Pick an active task inside Focus Studio (visible on capsule hover) and check it off when done—synced live back to your Google Tasks.
 - **Visual Clarity & Living Streaks** — Track `7D` / `14D` / `30D` Pomodoro vs. Flow study charts, monitor your daily goal bar, and build consistency with an adaptive multi-week **Study Streak Heatmap**.
 - **Offline-First SQLite, Optional Cloud** — Works immediately with **zero account** and zero telemetry using local `study.db` storage (`.json` / `.db` Export & Import). Connect Google Drive only if you want DPAPI-encrypted auto-sync across Windows PCs.
-- **Refined Sound & Glow Studio** — Synthesized Web Audio end chimes (`Crystal Chime`, `Soft Bell`, `Zen Tone`), 5 curated themes (`Crimson`, `Cyan`, `Violet`, `Emerald`, `Amber`), and custom Focus/Break edge glow colors.
+- **Refined Sound & Glow Studio** — Synthesized Web Audio end chimes (`Crystal Chime`, `Soft Bell`, `Zen Tone`), 5 curated themes (`Crimson`, `Cyan`, `Violet`, `Emerald`, `Amber`), and custom Focus, Break, and Flow edge glow colors.
 
 ---
 
@@ -55,11 +55,11 @@ Most Pomodoro apps either fill your screen with noisy dashboards or strip away u
 > Always within glance. Never in the way.
 
 <p align="center">
-  <img src="assets/pomo-pomo-demo.gif" width="780" alt="Pomo Pomo v2.0.0 Minimal Floating Pomodoro Timer Walkthrough" />
+  <img src="assets/pomo-pomo-demo.gif" width="780" alt="Pomo Pomo v2.1.0 Minimal Floating Pomodoro Timer Walkthrough" />
 </p>
 
 <p align="center">
-  <img src="assets/preview-timer.png" width="780" alt="Pomo Pomo v2.0.0 Minimal Pomodoro Focus, Relax, and Flow Capsule Modes" />
+  <img src="assets/preview-timer.png" width="780" alt="Pomo Pomo v2.1.0 Minimal Pomodoro Focus, Relax, and Flow Capsule Modes" />
 </p>
 
 ---
@@ -105,12 +105,12 @@ Most Pomodoro apps either fill your screen with noisy dashboards or strip away u
 
 ### Download
 
-Grab the latest **v2.0.0** release from **[pomo-pomo-app.vercel.app](https://pomo-pomo-app.vercel.app)** or **[GitHub Releases](https://github.com/SubashSK777/Pomo-Pomo/releases/latest)**:
+Grab the latest **v2.1.0** release from **[pomo-pomo-app.vercel.app](https://pomo-pomo-app.vercel.app)** or **[GitHub Releases](https://github.com/SubashSK777/Pomo-Pomo/releases/latest)**:
 
 | Edition | Install |
 | :--- | :--- |
-| **Windows Installer** | [`Pomo-Pomo-v2.0.0-Setup.exe`](https://github.com/SubashSK777/Pomo-Pomo/releases/download/v2.0.0/Pomo-Pomo-v2.0.0-Setup.exe) |
-| **Portable App** | [`Pomo-Pomo-v2.0.0-Portable.exe`](https://github.com/SubashSK777/Pomo-Pomo/releases/download/v2.0.0/Pomo-Pomo-v2.0.0-Portable.exe) |
+| **Windows Installer** | [`Pomo-Pomo-v2.1.0-Setup.exe`](https://github.com/SubashSK777/Pomo-Pomo/releases/download/v2.1.0/Pomo-Pomo-v2.1.0-Setup.exe) |
+| **Portable App** | [`Pomo-Pomo-v2.1.0-Portable.exe`](https://github.com/SubashSK777/Pomo-Pomo/releases/download/v2.1.0/Pomo-Pomo-v2.1.0-Portable.exe) |
 
 <details>
 <summary><strong>Install with Scoop</strong></summary>

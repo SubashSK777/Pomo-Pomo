@@ -2,7 +2,11 @@
   --accent: #f43f5e;
   --accent-rgb: 244, 63, 94;
   --focus-neon: #f43f5e;
+  --focus-ink: #ffffff;
   --break-neon: #22c55e;
+  --break-ink: #ffffff;
+  --flow-neon: #facc15;
+  --flow-ink: #18181b;
 }
 
 * {
@@ -681,47 +685,48 @@ th.num, td.num {
 }
 
 .neon-preview-box {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 14px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin-bottom: 12px;
 }
 
 .mini-timer-preview {
   position: relative;
-  flex: 1 1 250px;
-  height: 36px;
-  padding: 0 7px;
+  height: 34px;
+  padding: 0 6px;
   border-radius: 999px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 6px;
   overflow: hidden;
   background: linear-gradient(180deg, #1f222a 0%, #16181f 54%, #111318 100%);
   border: 1px solid #1e222b;
 }
 
 .mini-preview-focus {
-  border-color: color-mix(in srgb, var(--focus-neon) 28%, #181a20);
+  border-color: color-mix(in srgb, var(--focus-neon) 32%, #181a20);
 }
 
 .mini-preview-break {
-  border-color: color-mix(in srgb, var(--break-neon) 28%, #181a20);
+  border-color: color-mix(in srgb, var(--break-neon) 32%, #181a20);
+}
+
+.mini-preview-flow {
+  border-color: color-mix(in srgb, var(--flow-neon) 34%, #181a20);
 }
 
 .mini-controls-left {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   flex-shrink: 0;
 }
 
 .mini-circle-btn {
-  width: 24px;
-  height: 24px;
+  width: 21px;
+  height: 21px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -733,6 +738,7 @@ th.num, td.num {
 }
 
 .mini-play-focus {
+  color: var(--focus-ink);
   background: radial-gradient(
     circle at 34% 26%,
     color-mix(in srgb, var(--focus-neon) 76%, #ffffff) 0%,
@@ -742,11 +748,22 @@ th.num, td.num {
 }
 
 .mini-play-break {
+  color: var(--break-ink);
   background: radial-gradient(
     circle at 34% 26%,
     color-mix(in srgb, var(--break-neon) 76%, #ffffff) 0%,
     var(--break-neon) 56%,
     color-mix(in srgb, var(--break-neon) 62%, #000000) 100%
+  );
+}
+
+.mini-play-flow {
+  color: var(--flow-ink);
+  background: radial-gradient(
+    circle at 34% 26%,
+    color-mix(in srgb, var(--flow-neon) 76%, #ffffff) 0%,
+    var(--flow-neon) 56%,
+    color-mix(in srgb, var(--flow-neon) 62%, #000000) 100%
   );
 }
 
@@ -759,13 +776,13 @@ th.num, td.num {
 .mini-timer-center {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 5px;
   flex-shrink: 0;
 }
 
 .mini-timer-text {
   font-variant-numeric: tabular-nums;
-  font-size: 14.5px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.25px;
   color: #f8fafc;
@@ -774,12 +791,12 @@ th.num, td.num {
 .mini-state-pill {
   display: inline-flex;
   align-items: center;
-  height: 17px;
-  padding: 0 7px;
+  height: 15px;
+  padding: 0 6px;
   border-radius: 99px;
-  font-size: 8.5px;
+  font-size: 7.8px;
   font-weight: 700;
-  letter-spacing: 0.7px;
+  letter-spacing: 0.65px;
 }
 
 .mini-pill-focus {
@@ -794,12 +811,18 @@ th.num, td.num {
   border: 1px solid color-mix(in srgb, var(--break-neon) 32%, #181a22);
 }
 
+.mini-pill-flow {
+  color: color-mix(in srgb, var(--flow-neon) 88%, #ffffff);
+  background: color-mix(in srgb, var(--flow-neon) 16%, #14161c);
+  border: 1px solid color-mix(in srgb, var(--flow-neon) 32%, #181a22);
+}
+
 .mini-mode-pills {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  height: 26px;
-  padding: 2.5px;
+  gap: 2px;
+  height: 24px;
+  padding: 2px;
   border-radius: 999px;
   background: linear-gradient(180deg, #13151b 0%, #191c24 100%);
   border: 1px solid rgba(0, 0, 0, 0.50);
@@ -807,8 +830,8 @@ th.num, td.num {
 }
 
 .mini-mode-pills span {
-  width: 24px;
-  height: 21px;
+  width: 21px;
+  height: 19px;
   border-radius: 999px;
   display: grid;
   place-items: center;
@@ -822,8 +845,8 @@ th.num, td.num {
 
 .mini-neon-track {
   position: absolute;
-  left: 22px;
-  right: 22px;
+  left: 20px;
+  right: 20px;
   bottom: 0;
   height: 2.5px;
   background: rgba(0, 0, 0, 0.35);
@@ -850,17 +873,17 @@ th.num, td.num {
 .appearance-grid {
   display: flex;
   flex-direction: column;
-  gap: 13px;
+  gap: 10px;
 }
 
 .color-group {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 5px;
 }
 
 .group-title {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   color: #cbd5e1;
 }
@@ -869,12 +892,12 @@ th.num, td.num {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 7px;
 }
 
 .color-swatch {
-  width: 26px;
-  height: 26px;
+  width: 23px;
+  height: 23px;
   border-radius: 50%;
   border: 2px solid transparent;
   background: var(--c);
