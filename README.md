@@ -16,13 +16,14 @@
   <a href="https://github.com/SubashSK777/Pomo-Pomo/stargazers">
     <img src="https://img.shields.io/github/stars/SubashSK777/Pomo-Pomo?style=for-the-badge&color=FBBF24&labelColor=0D1117" alt="GitHub Stars" />
   </a>
+  <img src="https://img.shields.io/badge/Built%20with-Rust-EA580C?style=for-the-badge&logo=rust&logoColor=white&labelColor=0D1117" alt="Built with Rust" />
   <img src="https://img.shields.io/badge/Windows-Installer%20%26%20Portable-0D1117?style=for-the-badge&logo=windows&logoColor=0078D6" alt="Windows 10 and 11" />
 </p>
 
 <p align="center">
   <a href="https://pomo-pomo-app.vercel.app"><strong>Visit Website</strong></a>
   &nbsp;&middot;&nbsp;
-  <a href="https://github.com/SubashSK777/Pomo-Pomo/releases/latest"><strong>Download v2.1.0</strong></a>
+  <a href="https://github.com/SubashSK777/Pomo-Pomo/releases/latest"><strong>Download v3.0.0</strong></a>
   &nbsp;&middot;&nbsp;
   <a href="#why-pomo-pomo"><strong>Why Pomo Pomo</strong></a>
   &nbsp;&middot;&nbsp;
@@ -33,7 +34,9 @@
 
 ---
 
-**Pomo Pomo** is a free, open-source **minimal Pomodoro timer** and **floating desktop focus studio** for Windows 10 and 11. Built around a quiet `368×48` matte dark obsidian capsule that floats above full-screen apps, videos, and code editors, it pairs classic **25m / 5m / 15m Pomodoro intervals** with open-ended **Flow (`∞`)**, native **Google Tasks** integration, **streak heatmaps**, harmonic **timer chimes**, and **offline-first SQLite** privacy with optional **Google Drive sync**.
+**Pomo Pomo** is a free, open-source **native Rust** **minimal Pomodoro timer** and **floating desktop focus studio** for Windows 10 and 11. Built around a quiet `368×48` matte dark obsidian capsule that floats above full-screen apps, videos, and code editors, it pairs classic **25m / 5m / 15m Pomodoro intervals** with open-ended **Flow (`∞`)**, native **Google Tasks** integration, **streak heatmaps**, native synthesized **timer chimes**, and **offline-first SQLite** privacy with optional **Google Drive sync**.
+
+> **What's New in v3.0.0 (Native Rust Rewrite):** Rebuilt from Electron to native Rust (`eframe`/`egui` + Direct3D 11) — **3.61 MB** standalone portable `.exe` (`1.69 MB` installer), ~**55–69 MB** RAM, **0% idle CPU**, zero Chromium/Node bloat, and drop-in compatibility with your existing `study.db`.
 
 ---
 
@@ -46,7 +49,8 @@ Most Pomodoro apps either fill your screen with noisy dashboards or strip away u
 - **Native Google Tasks Flow** — Pick an active task inside Focus Studio (visible on capsule hover) and check it off when done—synced live back to your Google Tasks.
 - **Visual Clarity & Living Streaks** — Track `7D` / `14D` / `30D` Pomodoro vs. Flow study charts, monitor your daily goal bar, and build consistency with an adaptive multi-week **Study Streak Heatmap**.
 - **Offline-First SQLite, Optional Cloud** — Works immediately with **zero account** and zero telemetry using local `study.db` storage (`.json` / `.db` Export & Import). Connect Google Drive only if you want DPAPI-encrypted auto-sync across Windows PCs.
-- **Refined Sound & Glow Studio** — Synthesized Web Audio end chimes (`Crystal Chime`, `Soft Bell`, `Zen Tone`), 5 curated themes (`Crimson`, `Cyan`, `Violet`, `Emerald`, `Amber`), and custom Focus, Break, and Flow edge glow colors.
+- **Refined Sound & Glow Studio** — Native synthesized end chimes (`Crystal Chime`, `Soft Bell`, `Zen Tone`), 5 curated themes (`Crimson`, `Cyan`, `Violet`, `Emerald`, `Amber`), and custom Focus, Break, and Flow edge glow colors.
+- **Native Rust Battery & Memory Efficiency** — Single `3.61 MB` executable using Windows Direct3D 11 + SQLite directly with zero Chromium background processes.
 
 ---
 
@@ -55,11 +59,11 @@ Most Pomodoro apps either fill your screen with noisy dashboards or strip away u
 > Always within glance. Never in the way.
 
 <p align="center">
-  <img src="assets/pomo-pomo-demo.gif" width="780" alt="Pomo Pomo v2.1.0 Minimal Floating Pomodoro Timer Walkthrough" />
+  <img src="assets/pomo-pomo-demo.gif" width="780" alt="Pomo Pomo Minimal Floating Pomodoro Timer Walkthrough" />
 </p>
 
 <p align="center">
-  <img src="assets/preview-timer.png" width="780" alt="Pomo Pomo v2.1.0 Minimal Pomodoro Focus, Relax, and Flow Capsule Modes" />
+  <img src="assets/preview-timer.png" width="780" alt="Pomo Pomo Minimal Pomodoro Focus, Relax, and Flow Capsule Modes" />
 </p>
 
 ---
@@ -99,18 +103,18 @@ Most Pomodoro apps either fill your screen with noisy dashboards or strip away u
 | **Tasks that stay in sync** | Choose an active focus task from Google Tasks inside Focus Studio and mark it completed without breaking flow. |
 | **Clarity at a glance** | Compare daily Pomodoro sprints and Flow hours against your daily goal, inspect `7D`/`14D`/`30D` bars, and light up your multi-week streak heatmap. |
 | **Local-first & cloud-ready** | Offline SQLite (`study.db`) storage with `.json`/`.db` Export & Import (`Merge` or `Replace`), plus optional DPAPI-encrypted Google Drive auto-sync. |
-| **Sound & glow tuned to you** | Web Audio harmonic end-of-session chimes (`Crystal Chime`, `Soft Bell`, `Zen Tone`), volume control, and customizable edge glow colors. |
+| **Sound & glow tuned to you** | Native synthesized harmonic end-of-session chimes (`Crystal Chime`, `Soft Bell`, `Zen Tone`), volume control, and customizable edge glow colors. |
 
 ---
 
 ### Download
 
-Grab the latest **v2.1.0** release from **[pomo-pomo-app.vercel.app](https://pomo-pomo-app.vercel.app)** or **[GitHub Releases](https://github.com/SubashSK777/Pomo-Pomo/releases/latest)**:
+Grab the latest **v3.0.0** release from **[pomo-pomo-app.vercel.app](https://pomo-pomo-app.vercel.app)** or **[GitHub Releases](https://github.com/SubashSK777/Pomo-Pomo/releases/latest)**:
 
-| Edition | Install |
-| :--- | :--- |
-| **Windows Installer** | [`Pomo-Pomo-v2.1.0-Setup.exe`](https://github.com/SubashSK777/Pomo-Pomo/releases/download/v2.1.0/Pomo-Pomo-v2.1.0-Setup.exe) |
-| **Portable App** | [`Pomo-Pomo-v2.1.0-Portable.exe`](https://github.com/SubashSK777/Pomo-Pomo/releases/download/v2.1.0/Pomo-Pomo-v2.1.0-Portable.exe) |
+| Edition | Size | Install |
+| :--- | :--- | :--- |
+| **Windows Installer** | `1.69 MB` | [`Pomo-Pomo-v3.0.0-Setup.exe`](https://github.com/SubashSK777/Pomo-Pomo/releases/download/v3.0.0/Pomo-Pomo-v3.0.0-Setup.exe) |
+| **Portable App** | `3.61 MB` | [`Pomo-Pomo-v3.0.0-Portable.exe`](https://github.com/SubashSK777/Pomo-Pomo/releases/download/v3.0.0/Pomo-Pomo-v3.0.0-Portable.exe) |
 
 <details>
 <summary><strong>Install with Scoop</strong></summary>
@@ -123,19 +127,28 @@ scoop install pomo-pomo
 </details>
 
 <details>
-<summary><strong>Build from source</strong></summary>
+<summary><strong>Build from source (Rust — Zero Permanent System Changes)</strong></summary>
 
-```bash
+Pomo Pomo includes a self-contained PowerShell toolchain bootstrapper that installs portable **Rust + MinGW-w64 + NSIS** under `%LOCALAPPDATA%\PomoPomoRustDev` without modifying your system `PATH` — and removes everything cleanly when you are done.
+
+```powershell
 git clone https://github.com/SubashSK777/Pomo-Pomo.git
 cd Pomo-Pomo
-npm install
-npm start
-```
 
-Package for Windows:
+# (Optional) Provide your own Google Desktop OAuth credentials for Google Tasks & Drive sync:
+# Copy-Item assets\gdrive-oauth.example.json assets\gdrive-oauth.json
 
-```bash
-npm run build
+# 1. Install isolated portable Rust + MinGW-w64 + NSIS toolchain
+powershell -ExecutionPolicy Bypass -File .\scripts\install-dev-env.ps1
+
+# 2. Build & package Portable + Setup.exe into dist\
+powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1 -Release -Package
+
+# 3. Launch against an isolated test copy (or pass -UseLiveDb for %APPDATA%\pomo-pomo)
+powershell -ExecutionPolicy Bypass -File .\scripts\run-test.ps1
+
+# 4. (Optional) Remove the temporary build toolchain while keeping your compiled dist\ artifacts
+powershell -ExecutionPolicy Bypass -File .\scripts\uninstall-dev-env.ps1
 ```
 
 </details>

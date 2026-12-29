@@ -4,6 +4,29 @@ All notable changes to **Pomo Pomo** are documented in this file.
 
 ---
 
+## [v3.0.0] — 2026-12-29
+
+### Complete Native Rust Rewrite
+Rebuilt **Pomo Pomo** from the ground up in **Rust** (`eframe` / `egui` / `wgpu` + Direct3D 11) for dramatically lower memory usage, instant startup, smoother rendering, and near-zero battery drain on Windows — while preserving 100% of the visual design and database compatibility of v2.x.
+
+- **Ultra-Lightweight Footprint**:
+  - **Portable executable**: `3.61 MB` single standalone `.exe` with zero runtime DLL dependencies outside Windows system libraries (down from `66.51 MB` Electron portable).
+  - **NSIS Setup installer**: `1.69 MB` (`Pomo-Pomo-v3.0.0-Setup.exe`, down from `66.82 MB`).
+  - **Idle & Active Memory**: ~`55–69 MB` working set with `0%` idle CPU overhead (vs. ~`784 MB` across 4 Chromium/Node processes in v2.1.0).
+- **Exact UI & Feature Parity**:
+  - Always-on-top `368×48` matte obsidian floating capsule with hover-only Menu (`☰`) and Close (`×`) circles, smooth cursor-delta Win32 dragging, hover-expanded active focus task drawer, and animated bottom progress bar.
+  - Full 5-tab **Focus Studio** (`848×640` via native secondary viewport): Overview (`7D` / `14D` / `30D` Pomodoro vs. Flow stacked bar charts & daily goal gauge), Google Tasks, Streak Heatmap (14–104 adaptive weeks) & Google Drive Auto-Sync, Appearance & Chime Sound settings (`Crimson`, `Cyan`, `Violet`, `Emerald`, `Amber` + custom hex pickers), and SQLite/JSON Backup & Restore (`Merge` / `Replace`).
+- **Native Synthesized Audio & SQLite**:
+  - Replaced Chromium Web Audio with native PCM waveform synthesis (`Crystal Chime`, `Soft Bell`, `Zen Tone`) played via Windows `winmm.dll`.
+  - Bundled SQLite (`rusqlite`) with drop-in `study.db` compatibility for existing v1.x/v2.x databases, custom `resources/db-location.txt` path support, and `--db-dir` CLI override.
+- **Google OAuth 2.0 + PKCE & DPAPI**:
+  - Native loopback OAuth server (`ureq` TLS via Windows Schannel), Windows DPAPI encrypted credential storage (`gdrive-auth.dat`), live Google Tasks list/task CRUD, and automatic background Google Drive sync.
+- **Zero-Footprint Portable Build Toolchain**:
+  - Added self-contained PowerShell scripts (`scripts/install-dev-env.ps1`, `scripts/use-dev-env.ps1`, `scripts/build.ps1`, `scripts/run-test.ps1`, `scripts/uninstall-dev-env.ps1`) to provision Rust, MinGW-w64, and NSIS without polluting `PATH`, build/package release artifacts, and cleanly restore the machine afterward.
+  - Protected OAuth client secrets via `.gitignore` (`assets/gdrive-oauth.json` excluded; public template provided at `assets/gdrive-oauth.example.json`).
+
+---
+
 ## [v2.1.0] — 2026-12-23
 
 ### Flow Mode Color Customization, Faster Cold Launch & Setup Polish
