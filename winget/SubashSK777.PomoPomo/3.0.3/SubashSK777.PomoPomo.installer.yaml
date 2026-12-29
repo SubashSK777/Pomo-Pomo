@@ -1,0 +1,15 @@
+PackageIdentifier: SubashSK777.PomoPomo
+PackageVersion: 3.0.3
+InstallerType: nullsoft
+Scope: machine
+InstallModes:
+  - interactive
+  - silent
+  - silentWithProgress
+UpgradeBehavior: install
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/SubashSK777/Pomo-Pomo/releases/download/v3.0.3/Pomo-Pomo-v3.0.3-Setup.exe
+    InstallerSha256: 3690DF25F9992F1E17D128FA7C35270A7D9F5CF9467535097AB2C48A77E75315
+ManifestType: installer
+ManifestVersion: 1.6.0

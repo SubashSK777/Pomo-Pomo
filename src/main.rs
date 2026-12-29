@@ -618,6 +618,7 @@ fn handle_bg_events() {
     for ev in events {
         match ev {
             BgEvent::DriveConnected(res) => {
+                let mut connected_notify: Option<HWND> = None;
                 RT.with(|cell| {
                     let mut guard = cell.borrow_mut();
                     let Some(rt) = guard.as_mut() else { return };
@@ -627,6 +628,9 @@ fn handle_bg_events() {
                     match res {
                         Ok(st) => {
                             rt.ctrl.drive_status = st.clone();
+                            if st.auto_sync {
+                                connected_notify = Some(rt.ctrl.notify_hwnd);
+                            }
                             if let Some(s) = rt.studio.as_mut() {
                                 s.tasks_loaded_once = false;
                                 let msg = if st.email.is_empty() {
@@ -648,6 +652,13 @@ fn handle_bg_events() {
                         }
                     }
                 });
+                if let Some(hwnd) = connected_notify {
+                    RT.with(|cell| {
+                        if let Some(rt) = cell.borrow().as_ref() {
+                            rt.ctrl.spawn_startup_cloud_merge(hwnd);
+                        }
+                    });
+                }
                 need_redraw_studio = true;
             }
             BgEvent::DriveSynced(res) => {
@@ -758,7 +769,20 @@ fn handle_bg_events() {
                             .unwrap_or((14, 182));
                         if let Ok(r) = rt.ctrl.apply_imported_file(&temp_path, "merge", cdays, hdays)
                         {
-                            if r.sessions_imported > 0 || r.sessions_updated > 0 {
+                            if r.sessions_imported > 0 || r.sessions_updated > 0 || r.days_affected > 0
+                            {
+                                if let Some(s) = rt.studio.as_mut() {
+                                    s.goal_text =
+                                        rt.ctrl.last_summary.daily_goal_minutes.to_string();
+                                    s.goal_caret = s.goal_text.chars().count();
+                                    s.show_status(
+                                        &format!(
+                                            "Synced from Google Drive: {} new sessions, {} updated.",
+                                            r.sessions_imported, r.sessions_updated
+                                        ),
+                                        false,
+                                    );
+                                }
                                 need_redraw_pill = true;
                                 need_redraw_studio = true;
                             }

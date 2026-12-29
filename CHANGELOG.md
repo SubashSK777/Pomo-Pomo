@@ -4,6 +4,15 @@ All notable changes to **Pomo Pomo** are documented in this file.
 
 ---
 
+## [v3.0.3] — 2026-12-29
+
+### Google Drive Backup Protection & Auto-Merge on Connect
+- **Prevent Empty-DB Cloud Overwrite**: `sync_up_bytes`, `spawn_drive_upload`, and `blocking_quit_upload` now check `has_local_data()` and refuse to overwrite an existing `study.db` on Google Drive with an empty (`0`-session) local database.
+- **Auto-Merge Existing Drive Backup Upon Connecting**: `BgEvent::DriveConnected` now automatically runs `spawn_startup_cloud_merge` when `auto_sync` is enabled, pulling and merging remote study history immediately so fresh installs never accidentally replace cloud progress.
+- **Daily-Only Cloud Merge Refresh**: Updated `StartupCloudDownloadReady` to refresh UI and display a status notification whenever `days_affected > 0` as well as session additions/updates.
+
+---
+
 ## [v3.0.2] — 2026-12-29
 
 ### Fixed Google Drive Restore, Import Backup, Export & Color Picker Crashes

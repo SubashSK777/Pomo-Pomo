@@ -5,7 +5,7 @@ Unicode True
 !include "x64.nsh"
 
 !ifndef VERSION
-  !define VERSION "3.0.2"
+  !define VERSION "3.0.3"
 !endif
 
 !define APP_NAME "Pomo Pomo"

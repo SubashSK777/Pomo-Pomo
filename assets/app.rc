@@ -1,8 +1,8 @@
 1 ICON "icon.ico"
 
 1 VERSIONINFO
-FILEVERSION     3,0,2,0
-PRODUCTVERSION  3,0,2,0
+FILEVERSION     3,0,3,0
+PRODUCTVERSION  3,0,3,0
 FILEOS          0x40004
 FILETYPE        0x1
 BEGIN
@@ -12,12 +12,12 @@ BEGIN
     BEGIN
       VALUE "CompanyName",      "Subash Kumar K"
       VALUE "FileDescription",  "Pomo Pomo - Minimal Pomodoro Timer & Focus Studio"
-      VALUE "FileVersion",      "3.0.2"
+      VALUE "FileVersion",      "3.0.3"
       VALUE "InternalName",     "Pomo Pomo"
       VALUE "LegalCopyright",   "Copyright (c) Subash Kumar K"
       VALUE "OriginalFilename", "Pomo Pomo.exe"
       VALUE "ProductName",      "Pomo Pomo"
-      VALUE "ProductVersion",   "3.0.2"
+      VALUE "ProductVersion",   "3.0.3"
     END
   END
   BLOCK "VarFileInfo"

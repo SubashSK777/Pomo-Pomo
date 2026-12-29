@@ -112,10 +112,18 @@ impl AppController {
         }
     }
 
+    pub fn has_local_data(&self) -> bool {
+        self.last_summary.total_all_time_seconds > 0
+            || self.last_summary.total_days_studied > 0
+            || self.last_summary.total_pomodoros > 0
+            || !self.last_summary.recent_sessions.is_empty()
+    }
+
     pub fn spawn_drive_upload(&mut self, bg_sender_hwnd: HWND) {
         if !self.drive.is_connected() {
             return;
         }
+        let local_has_data = self.has_local_data();
         let temp_path = std::env::temp_dir().join(format!(
             "pomo-pomo-upload-{}.db",
             chrono::Utc::now().timestamp_millis()
@@ -139,14 +147,14 @@ impl AppController {
         let notify_raw = bg_sender_hwnd.0 as usize;
 
         std::thread::spawn(move || {
-            let res = drive.sync_up_bytes(&bytes);
+            let res = drive.sync_up_bytes(&bytes, local_has_data);
             queue.lock().unwrap().push_back(BgEvent::DriveSynced(res));
             post_bg_wake(notify_raw);
         });
     }
 
     pub fn blocking_quit_upload(&self) {
-        if !self.has_pending_drive_upload {
+        if !self.has_pending_drive_upload || !self.has_local_data() {
             return;
         }
         let st = self.drive.get_status();
@@ -169,7 +177,7 @@ impl AppController {
         let drive = self.drive.clone();
         let (tx, rx) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
-            let _ = drive.sync_up_bytes(&bytes);
+            let _ = drive.sync_up_bytes(&bytes, true);
             let _ = tx.send(());
         });
         let _ = rx.recv_timeout(std::time::Duration::from_secs(4));

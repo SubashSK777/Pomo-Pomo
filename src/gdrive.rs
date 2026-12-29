@@ -996,7 +996,7 @@ impl GoogleDriveSync {
         Ok(None)
     }
 
-    pub fn sync_up_bytes(&self, db_bytes: &[u8]) -> Result<bool, String> {
+    pub fn sync_up_bytes(&self, db_bytes: &[u8], local_has_data: bool) -> Result<bool, String> {
         {
             let mut guard = self.sync_in_flight.lock().unwrap();
             if *guard {
@@ -1009,6 +1009,12 @@ impl GoogleDriveSync {
             let token = self.get_valid_access_token()?;
             let folder_id = self.ensure_app_folder(&token)?;
             let existing = self.find_remote_db_file(&token, &folder_id)?;
+            if existing.is_some() && !local_has_data {
+                return Err(
+                    "Local database is empty while a backup exists on Google Drive. Use Restore first."
+                        .to_string(),
+                );
+            }
 
             let boundary_bytes = random_bytes(12);
             let mut boundary = String::from("pomo_pomo_");
