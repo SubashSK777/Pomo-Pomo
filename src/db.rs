@@ -69,6 +69,7 @@ pub struct StudySummary {
     pub total_pomodoros: i64,
     pub total_days_studied: i64,
     pub daily_goal_minutes: i64,
+    pub open_tasks_on_startup: bool,
     pub last_mode: String,
     pub appearance: AppearanceConfig,
     pub active_task: ActiveTaskConfig,
@@ -177,6 +178,7 @@ impl StudyDB {
             ("active_task_list_id", "@default"),
             ("active_task_id", ""),
             ("active_task_title", ""),
+            ("open_tasks_on_startup", "true"),
         ];
         for (k, v) in defaults {
             self.conn
@@ -547,6 +549,7 @@ impl StudyDB {
             total_pomodoros,
             total_days_studied,
             daily_goal_minutes,
+            open_tasks_on_startup: self.get_setting("open_tasks_on_startup", "true") == "true",
             last_mode: self.get_setting("last_mode", "pomodoro"),
             appearance: self.get_appearance(),
             active_task: self.get_active_task(),

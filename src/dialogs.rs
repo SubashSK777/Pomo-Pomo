@@ -8,6 +8,10 @@ use windows::Win32::System::DataExchange::{
     CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData,
 };
 use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
+use windows::Win32::System::Registry::{
+    RegCloseKey, RegDeleteValueW, RegOpenKeyExW, RegQueryValueExW, RegSetValueExW, HKEY,
+    HKEY_CURRENT_USER, KEY_QUERY_VALUE, KEY_SET_VALUE, REG_SZ,
+};
 use windows::Win32::UI::Controls::Dialogs::{
     ChooseColorW, GetOpenFileNameW, GetSaveFileNameW, CC_FULLOPEN, CC_RGBINIT, CHOOSECOLORW,
     OFN_EXPLORER, OFN_FILEMUSTEXIST, OFN_NOCHANGEDIR, OFN_OVERWRITEPROMPT, OPENFILENAMEW,
@@ -193,4 +197,74 @@ fn get_documents_dir() -> PathBuf {
         }
     }
     PathBuf::from(".")
+}
+
+const RUN_SUBKEY: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+const STARTUP_VAL_NAME: &str = "Pomo Pomo";
+
+pub fn is_startup_enabled() -> bool {
+    let sub: Vec<u16> = RUN_SUBKEY.encode_utf16().chain(Some(0)).collect();
+    let name: Vec<u16> = STARTUP_VAL_NAME.encode_utf16().chain(Some(0)).collect();
+    unsafe {
+        let mut hkey = HKEY::default();
+        if RegOpenKeyExW(
+            HKEY_CURRENT_USER,
+            PCWSTR(sub.as_ptr()),
+            0,
+            KEY_QUERY_VALUE,
+            &mut hkey,
+        )
+        .is_err()
+        {
+            return false;
+        }
+        let ok = RegQueryValueExW(
+            hkey,
+            PCWSTR(name.as_ptr()),
+            None,
+            None,
+            None,
+            None,
+        )
+        .is_ok();
+        let _ = RegCloseKey(hkey);
+        ok
+    }
+}
+
+pub fn set_startup_enabled(enable: bool) -> Result<bool, String> {
+    let sub: Vec<u16> = RUN_SUBKEY.encode_utf16().chain(Some(0)).collect();
+    let name: Vec<u16> = STARTUP_VAL_NAME.encode_utf16().chain(Some(0)).collect();
+    unsafe {
+        let mut hkey = HKEY::default();
+        RegOpenKeyExW(
+            HKEY_CURRENT_USER,
+            PCWSTR(sub.as_ptr()),
+            0,
+            KEY_SET_VALUE | KEY_QUERY_VALUE,
+            &mut hkey,
+        )
+        .ok()
+        .map_err(|e| format!("Failed opening Windows startup registry key: {e}"))?;
+
+        let res = if enable {
+            let exe = std::env::current_exe()
+                .map_err(|e| format!("Failed locating Pomo Pomo.exe: {e}"))?;
+            let cmd = format!("\"{}\" --startup", exe.display());
+            let wide: Vec<u16> = cmd.encode_utf16().chain(Some(0)).collect();
+            let bytes = std::slice::from_raw_parts(
+                wide.as_ptr() as *const u8,
+                wide.len() * std::mem::size_of::<u16>(),
+            );
+            RegSetValueExW(hkey, PCWSTR(name.as_ptr()), 0, REG_SZ, Some(bytes))
+                .ok()
+                .map(|_| true)
+                .map_err(|e| format!("Failed enabling startup launch: {e}"))
+        } else {
+            let _ = RegDeleteValueW(hkey, PCWSTR(name.as_ptr()));
+            Ok(false)
+        };
+        let _ = RegCloseKey(hkey);
+        res
+    }
 }

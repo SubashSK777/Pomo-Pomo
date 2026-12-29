@@ -23,7 +23,7 @@
 <p align="center">
   <a href="https://pomo-pomo-app.vercel.app"><strong>Visit Website</strong></a>
   &nbsp;&middot;&nbsp;
-  <a href="https://github.com/SubashSK777/Pomo-Pomo/releases/latest"><strong>Download v3.0.3</strong></a>
+  <a href="https://github.com/SubashSK777/Pomo-Pomo/releases/latest"><strong>Download v3.0.4</strong></a>
   &nbsp;&middot;&nbsp;
   <a href="#why-pomo-pomo"><strong>Why Pomo Pomo</strong></a>
   &nbsp;&middot;&nbsp;
@@ -36,7 +36,7 @@
 
 **Pomo Pomo** is a free, open-source **native Rust** **minimal Pomodoro timer** and **floating desktop focus studio** for Windows 10 and 11. Built around a quiet `368×48` matte dark obsidian capsule that floats above full-screen apps, videos, and code editors, it pairs classic **25m / 5m / 15m Pomodoro intervals** with open-ended **Flow (`∞`)**, native **Google Tasks** integration, **streak heatmaps**, native synthesized **timer chimes**, and **offline-first SQLite** privacy with optional **Google Drive sync**.
 
-> **What's New in v3.0.3 (Native Rust Rewrite):** Rebuilt from Electron to native Rust (`Win32 + Direct2D / DirectComposition`) — **3.65 MB** standalone portable `.exe` (`1.70 MB` installer), ~**42–69 MB** RAM, **0% idle CPU**, zero Chromium/Node bloat, and drop-in compatibility with your existing `study.db`.
+> **What's New in v3.0.4 (Native Rust Rewrite):** Rebuilt from Electron to native Rust (`Win32 + Direct2D / DirectComposition`) — **3.65 MB** standalone portable `.exe` (`1.70 MB` installer), ~**42–69 MB** RAM, **0% idle CPU**, zero Chromium/Node bloat, Windows startup + laptop wake Tasks auto-open, and drop-in compatibility with your existing `study.db`.
 
 ---
 
@@ -109,12 +109,12 @@ Most Pomodoro apps either fill your screen with noisy dashboards or strip away u
 
 ### Download
 
-Grab the latest **v3.0.3** release from **[pomo-pomo-app.vercel.app](https://pomo-pomo-app.vercel.app)** or **[GitHub Releases](https://github.com/SubashSK777/Pomo-Pomo/releases/latest)**:
+Grab the latest **v3.0.4** release from **[pomo-pomo-app.vercel.app](https://pomo-pomo-app.vercel.app)** or **[GitHub Releases](https://github.com/SubashSK777/Pomo-Pomo/releases/latest)**:
 
 | Edition | Size | Install |
 | :--- | :--- | :--- |
-| **Windows Installer** | `1.70 MB` | [`Pomo-Pomo-v3.0.3-Setup.exe`](https://github.com/SubashSK777/Pomo-Pomo/releases/download/v3.0.3/Pomo-Pomo-v3.0.3-Setup.exe) |
-| **Portable App** | `3.65 MB` | [`Pomo-Pomo-v3.0.3-Portable.exe`](https://github.com/SubashSK777/Pomo-Pomo/releases/download/v3.0.3/Pomo-Pomo-v3.0.3-Portable.exe) |
+| **Windows Installer** | `1.70 MB` | [`Pomo-Pomo-v3.0.4-Setup.exe`](https://github.com/SubashSK777/Pomo-Pomo/releases/download/v3.0.4/Pomo-Pomo-v3.0.4-Setup.exe) |
+| **Portable App** | `3.65 MB` | [`Pomo-Pomo-v3.0.4-Portable.exe`](https://github.com/SubashSK777/Pomo-Pomo/releases/download/v3.0.4/Pomo-Pomo-v3.0.4-Portable.exe) |
 
 <details>
 <summary><strong>Install with Scoop</strong></summary>

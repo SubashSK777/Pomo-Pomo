@@ -1,6 +1,6 @@
 [package]
 name = "pomo-pomo"
-version = "3.0.3"
+version = "3.0.4"
 edition = "2021"
 description = "Pomo Pomo: Native Windows Pomodoro timer & focus studio in Rust (Win32 + Direct2D + DirectComposition)"
 build = "build.rs"
@@ -42,6 +42,7 @@ features = [
   "Win32_System_DataExchange",
   "Win32_System_LibraryLoader",
   "Win32_System_Memory",
+  "Win32_System_Registry",
   "Win32_System_SystemInformation",
   "Win32_System_Threading",
   "Win32_UI_Accessibility",

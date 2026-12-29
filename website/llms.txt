@@ -4,7 +4,7 @@
 
 - Website: https://pomo-pomo-app.vercel.app
 - GitHub Repository: https://github.com/SubashSK777/Pomo-Pomo
-- Latest Release (v3.0.3): https://github.com/SubashSK777/Pomo-Pomo/releases/latest
+- Latest Release (v3.0.4): https://github.com/SubashSK777/Pomo-Pomo/releases/latest
 - Author: Subash Kumar K (https://github.com/SubashSK777)
 - License: GNU GPL v3
 
@@ -24,8 +24,8 @@ Pomo Pomo pairs an always-on-top `368x48` matte dark obsidian floating capsule w
 
 ## Installation (Windows)
 
-- **Windows Installer**: `Pomo-Pomo-v3.0.3-Setup.exe`
-- **Portable App**: `Pomo-Pomo-v3.0.3-Portable.exe`
+- **Windows Installer**: `Pomo-Pomo-v3.0.4-Setup.exe`
+- **Portable App**: `Pomo-Pomo-v3.0.4-Portable.exe`
 - **Scoop**:
   ```powershell
   scoop bucket add pomo-pomo https://github.com/SubashSK777/Pomo-Pomo

@@ -4,6 +4,15 @@ All notable changes to **Pomo Pomo** are documented in this file.
 
 ---
 
+## [v3.0.4] — 2026-12-29
+
+### Windows Auto-Start & Open Today's Tasks on Laptop Startup / Wake
+- **Auto-Start on Windows Login**: Added `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` support (`--startup`) in `src/dialogs.rs` and `build/setup.nsi`, plus a **Start on Windows login** toggle inside **Backup & Cloud** → **Windows Startup & Laptop Wake**.
+- **Auto-Open Timer + Today's Tasks**: Launching with `--startup` (or waking the laptop from Sleep / Modern Standby via `WM_POWERBROADCAST`) displays the always-on-top timer capsule and automatically opens Focus Studio directly to the **Tasks** tab.
+- **Startup Network Retry & Due Date Clarity**: Automatically retries initial Google Tasks loading up to 3 times on startup/wake so Wi-Fi reconnection succeeds cleanly, and highlights **`Due Today`** / **`Due Tomorrow`** / **`Overdue`** labels on tasks.
+
+---
+
 ## [v3.0.3] — 2026-12-29
 
 ### Google Drive Backup Protection & Auto-Merge on Connect

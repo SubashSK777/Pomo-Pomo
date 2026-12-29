@@ -92,6 +92,8 @@ pub enum HitId {
     CopyDbPathBtn,
     OpenDbFolderBtn,
     ResetPosBtn,
+    StartupRunChk,
+    OpenTasksStartupChk,
 }
 
 #[derive(Clone)]
@@ -258,12 +260,23 @@ fn format_due_date(iso: &str) -> String {
     if iso.is_empty() {
         return String::new();
     }
+    let date_part = &iso[..10.min(iso.len())];
+    if let Ok(nd) = NaiveDate::parse_from_str(date_part, "%Y-%m-%d") {
+        let today = Local::now().date_naive();
+        if nd == today {
+            return "Due Today".to_string();
+        }
+        if nd == today + chrono::Duration::days(1) {
+            return "Due Tomorrow".to_string();
+        }
+        if nd < today {
+            return format!("Overdue ({})", nd.format("%b %-d"));
+        }
+        return format!("Due {}", nd.format("%b %-d"));
+    }
     if let Ok(dt) = DateTime::parse_from_rfc3339(iso) {
         let local: DateTime<Local> = dt.with_timezone(&Local);
         return format!("Due {}", local.format("%b %-d"));
-    }
-    if let Ok(nd) = NaiveDate::parse_from_str(&iso[..10.min(iso.len())], "%Y-%m-%d") {
-        return format!("Due {}", nd.format("%b %-d"));
     }
     String::new()
 }
@@ -321,6 +334,7 @@ pub struct StudioState {
     pub dragging_slider: bool,
     pub slider_rect: D2D_RECT_F,
     pub connecting_oauth: bool,
+    pub launch_on_startup: bool,
 }
 
 impl StudioState {
@@ -373,6 +387,7 @@ impl StudioState {
             dragging_slider: false,
             slider_rect: rect_f(0.0, 0.0, 0.0, 0.0),
             connecting_oauth: false,
+            launch_on_startup: dialogs::is_startup_enabled(),
         })
     }
 
@@ -676,17 +691,7 @@ impl StudioState {
                 StudioOutcome::None
             }
             HitId::Tab(next_tab) => {
-                self.tab = next_tab;
-                self.dropdown_open = false;
-                self.set_active_field(ActiveTextField::None);
-                if next_tab == StudioTab::Tasks
-                    && ctrl.drive_status.connected
-                    && ctrl.drive_status.tasks_authorized
-                    && !self.tasks_loaded_once
-                    && !self.tasks_loading
-                {
-                    self.spawn_load_tasks(ctrl);
-                }
+                self.switch_to_tab(next_tab, ctrl);
                 StudioOutcome::Redraw
             }
             HitId::RangeDays(days) => {
@@ -932,6 +937,41 @@ impl StudioState {
                 self.show_status("Floating timer snapped back to top-center.", false);
                 StudioOutcome::ResetPillPosition
             }
+            HitId::StartupRunChk => {
+                match dialogs::set_startup_enabled(!self.launch_on_startup) {
+                    Ok(enabled) => {
+                        self.launch_on_startup = enabled;
+                        self.show_status(
+                            if enabled {
+                                "Added Pomo Pomo to Windows startup."
+                            } else {
+                                "Removed Pomo Pomo from Windows startup."
+                            },
+                            false,
+                        );
+                    }
+                    Err(e) => self.show_status(&e, true),
+                }
+                StudioOutcome::Redraw
+            }
+            HitId::OpenTasksStartupChk => {
+                let next = !ctrl.last_summary.open_tasks_on_startup;
+                ctrl.set_setting(
+                    "open_tasks_on_startup",
+                    if next { "true" } else { "false" },
+                    self.selected_days,
+                    hm_days,
+                );
+                self.show_status(
+                    if next {
+                        "Will open Tasks & To-Do list on startup / laptop wake."
+                    } else {
+                        "Will start with floating timer only."
+                    },
+                    false,
+                );
+                StudioOutcome::Redraw
+            }
             _ => StudioOutcome::None,
         }
     }
@@ -1110,7 +1150,25 @@ impl StudioState {
         });
     }
 
+    pub fn switch_to_tab(&mut self, next_tab: StudioTab, ctrl: &AppController) {
+        self.tab = next_tab;
+        self.dropdown_open = false;
+        self.set_active_field(ActiveTextField::None);
+        if next_tab == StudioTab::Tasks
+            && ctrl.drive_status.connected
+            && ctrl.drive_status.tasks_authorized
+            && !self.tasks_loaded_once
+            && !self.tasks_loading
+        {
+            self.spawn_load_tasks(ctrl);
+        }
+    }
+
     pub fn spawn_load_tasks(&mut self, ctrl: &AppController) {
+        self.spawn_load_tasks_with_retry(ctrl, 0);
+    }
+
+    pub fn spawn_load_tasks_with_retry(&mut self, ctrl: &AppController, retries: u32) {
         self.tasks_loading = true;
         self.tasks_error.clear();
         let drive = ctrl.drive.clone();
@@ -1119,7 +1177,18 @@ impl StudioState {
         let list_id = self.selected_list_id.clone();
         let show_completed = self.tasks_show_completed;
         std::thread::spawn(move || {
-            let lists_res = drive.get_task_lists();
+            let mut lists_res = drive.get_task_lists();
+            for _ in 0..retries {
+                let is_net_err = matches!(
+                    &lists_res,
+                    Err(e) if e.contains("Network error") || e.contains("network error")
+                );
+                if !is_net_err {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(1500));
+                lists_res = drive.get_task_lists();
+            }
             match lists_res {
                 Ok(lists) => {
                     let target_list = if lists.iter().any(|l| l.id == list_id) {
@@ -3692,7 +3761,7 @@ impl StudioState {
     ) {
         let w = area.right - area.left;
         let view_h = area.bottom - area.top;
-        let total_h = 372.0;
+        let total_h = 469.0;
         self.backup_max_scroll = (total_h - view_h).max(0.0);
         self.backup_scroll = self.backup_scroll.clamp(0.0, self.backup_max_scroll);
 
@@ -3935,6 +4004,33 @@ impl StudioState {
         self.draw_action_btn(d, rect_f(loc_p.left + 15.0, btn_y, 94.0, 32.0), "Copy Path", HitId::CopyDbPathBtn, false);
         self.draw_action_btn(d, rect_f(loc_p.left + 117.0, btn_y, 106.0, 32.0), "Open Folder", HitId::OpenDbFolderBtn, false);
         self.draw_action_btn(d, rect_f(loc_p.left + 231.0, btn_y, 160.0, 32.0), "Reset Timer Position", HitId::ResetPosBtn, false);
+
+        cy = loc_p.bottom + 11.0;
+
+        // 4. Windows Startup & Launch Behavior Panel
+        let st_p = rect_f(area.left, cy, pw, 86.0);
+        self.draw_panel(d, st_p, 15.0, None);
+        d.draw_text("Windows Startup & Laptop Wake", rect_f(st_p.left + 15.0, st_p.top + 12.0, pw - 30.0, 18.0), 13.5, 700, Color::from_hex("#f8fafc"), TextAlignH::Left, TextAlignV::Center);
+        d.draw_text("Automatically display the timer and open today's Tasks when you open your laptop", rect_f(st_p.left + 15.0, st_p.top + 32.0, pw - 30.0, 16.0), 11.0, 400, Color::from_hex("#94a3b8"), TextAlignH::Left, TextAlignV::Center);
+        let chk_cy = st_p.top + 64.0;
+        let r1 = self.draw_checkbox(
+            d,
+            st_p.left + 15.0,
+            chk_cy,
+            self.launch_on_startup,
+            "Start on Windows login",
+            HitId::StartupRunChk,
+            accent,
+        );
+        self.draw_checkbox(
+            d,
+            (r1 + 26.0).max(st_p.left + 250.0),
+            chk_cy,
+            summary.open_tasks_on_startup,
+            "Open Tasks & To-Do list automatically",
+            HitId::OpenTasksStartupChk,
+            accent,
+        );
 
         d.pop_clip();
         if self.backup_max_scroll > 0.5 {

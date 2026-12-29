@@ -5,7 +5,7 @@ Unicode True
 !include "x64.nsh"
 
 !ifndef VERSION
-  !define VERSION "3.0.3"
+  !define VERSION "3.0.4"
 !endif
 
 !define APP_NAME "Pomo Pomo"
@@ -171,6 +171,10 @@ Section "Install"
   WriteRegStr HKLM "${UNINSTALL_REG_KEY}" "QuietUninstallString" '"$INSTDIR\Uninstall Pomo Pomo.exe" /S'
   WriteRegDWORD HKLM "${UNINSTALL_REG_KEY}" "NoModify" 1
   WriteRegDWORD HKLM "${UNINSTALL_REG_KEY}" "NoRepair" 1
+
+  SetShellVarContext current
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Pomo Pomo" '"$INSTDIR\${APP_EXE}" --startup'
+  SetShellVarContext all
 SectionEnd
 
 Function un.onInit
@@ -233,6 +237,9 @@ Section "Uninstall"
 
   DeleteRegKey HKLM "${UNINSTALL_REG_KEY}"
   DeleteRegKey HKLM "${APP_REG_KEY}"
+  SetShellVarContext current
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Pomo Pomo"
+  SetShellVarContext all
 
   ${If} $DeleteStudyDb == "1"
   ${AndIf} $unDbFolder != ""

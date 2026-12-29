@@ -82,6 +82,7 @@ struct Runtime {
     tray_icon: Option<HICON>,
     win_hook: Option<HWINEVENTHOOK>,
     exiting: bool,
+    last_wake_popup_ms: u64,
 }
 
 thread_local! {
@@ -96,18 +97,22 @@ fn now_ms() -> u64 {
     unsafe { GetTickCount64() }
 }
 
-fn parse_db_dir_arg() -> Option<PathBuf> {
+fn parse_cli_args() -> (Option<PathBuf>, bool) {
+    let mut db_dir = None;
+    let mut is_startup = false;
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         if a == "--db-dir" {
             if let Some(dir) = args.next() {
                 if !dir.trim().is_empty() {
-                    return Some(PathBuf::from(dir));
+                    db_dir = Some(PathBuf::from(dir));
                 }
             }
+        } else if a == "--startup" {
+            is_startup = true;
         }
     }
-    None
+    (db_dir, is_startup)
 }
 
 fn main() {
@@ -115,7 +120,7 @@ fn main() {
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     }
 
-    let db_override = parse_db_dir_arg();
+    let (db_override, is_startup) = parse_cli_args();
 
     // Single-instance lock (skip conflict if running with isolated --db-dir test)
     let _mutex_guard = if db_override.is_none() {
@@ -152,6 +157,7 @@ fn main() {
     };
     let drive = Arc::new(GoogleDriveSync::new());
     let ctrl = AppController::new(db, drive);
+    let open_tasks_now = is_startup && ctrl.last_summary.open_tasks_on_startup;
 
     let gfx = match GfxDevice::new() {
         Ok(g) => g,
@@ -175,6 +181,7 @@ fn main() {
             tray_icon: None,
             win_hook: None,
             exiting: false,
+            last_wake_popup_ms: 0,
         });
     });
 
@@ -224,6 +231,21 @@ fn main() {
             0,
             SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
         );
+    }
+
+    if open_tasks_now {
+        open_studio_on_tab(Some(StudioTab::Tasks), true);
+        unsafe {
+            let _ = SetWindowPos(
+                pill_hwnd,
+                HWND_TOPMOST,
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+            );
+        }
     }
 
     let mut msg = MSG::default();
@@ -379,12 +401,35 @@ fn create_pill_window(
 }
 
 fn open_or_focus_studio() {
+    open_studio_on_tab(None, false);
+}
+
+fn open_studio_on_tab(target_tab: Option<StudioTab>, network_retry: bool) {
     let existing = RT.with(|cell| {
         cell.borrow()
             .as_ref()
             .and_then(|rt| rt.studio.as_ref().map(|s| s.hwnd))
     });
     if let Some(hwnd) = existing {
+        if let Some(tab) = target_tab {
+            RT.with(|cell| {
+                let mut guard = cell.borrow_mut();
+                if let Some(rt) = guard.as_mut() {
+                    if let Some(s) = rt.studio.as_mut() {
+                        s.tab = tab;
+                        s.dropdown_open = false;
+                        if tab == StudioTab::Tasks
+                            && rt.ctrl.drive_status.connected
+                            && rt.ctrl.drive_status.tasks_authorized
+                            && !s.tasks_loading
+                        {
+                            s.spawn_load_tasks_with_retry(&rt.ctrl, if network_retry { 3 } else { 0 });
+                        }
+                        s.render(&rt.gfx, &mut rt.ctrl);
+                    }
+                }
+            });
+        }
         unsafe {
             if !IsWindowVisible(hwnd).as_bool() {
                 let _ = ShowWindow(hwnd, SW_RESTORE);
@@ -441,6 +486,15 @@ fn open_or_focus_studio() {
             return;
         };
         if let Ok(mut st) = StudioState::new(hwnd, &rt.gfx, &rt.ctrl.last_summary) {
+            if let Some(tab) = target_tab {
+                st.tab = tab;
+            }
+            if st.tab == StudioTab::Tasks
+                && rt.ctrl.drive_status.connected
+                && rt.ctrl.drive_status.tasks_authorized
+            {
+                st.spawn_load_tasks_with_retry(&rt.ctrl, if network_retry { 3 } else { 0 });
+            }
             st.render(&rt.gfx, &mut rt.ctrl);
             rt.studio = Some(st);
         }
@@ -1273,6 +1327,41 @@ unsafe extern "system" fn pill_wnd_proc(
         WM_APP_TOGGLE_STUDIO => {
             toggle_studio_window();
             return LRESULT(0);
+        }
+        0x0218 /* WM_POWERBROADCAST */ => {
+            // PBT_APMRESUMESUSPEND (0x0007) / PBT_APMRESUMEAUTOMATIC (0x0012):
+            // Laptop opened from sleep / modern standby -> show capsule + open Tasks
+            if wparam.0 == 0x0007 || wparam.0 == 0x0012 {
+                let should_wake_open = RT.with(|cell| {
+                    let mut guard = cell.borrow_mut();
+                    let Some(rt) = guard.as_mut() else {
+                        return false;
+                    };
+                    if !rt.ctrl.last_summary.open_tasks_on_startup {
+                        return false;
+                    }
+                    let now = now_ms();
+                    if now.saturating_sub(rt.last_wake_popup_ms) < 15_000 {
+                        return false;
+                    }
+                    rt.last_wake_popup_ms = now;
+                    true
+                });
+                if should_wake_open {
+                    let _ = ShowWindow(hwnd, SW_SHOW);
+                    open_studio_on_tab(Some(StudioTab::Tasks), true);
+                    let _ = SetWindowPos(
+                        hwnd,
+                        HWND_TOPMOST,
+                        0,
+                        0,
+                        0,
+                        0,
+                        SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+                    );
+                }
+            }
+            return LRESULT(1);
         }
         WM_CLOSE => {
             perform_clean_exit();
