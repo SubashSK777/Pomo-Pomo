@@ -1,23 +1,23 @@
 {
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "Pomo Pomo: Minimal native Rust floating Pomodoro timer and focus studio for Windows with 25/5/15 cycles, Flow mode, Google Tasks, streak heatmaps, and Google Drive sync.",
   "homepage": "https://pomo-pomo-app.vercel.app",
   "license": "ISC",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/SubashSK777/Pomo-Pomo/releases/download/v3.0.0/Pomo-Pomo-v3.0.0-Portable.exe",
-      "hash": "950341b88110b399d208c040394eb838aa27c203ba0594d4bfa2d9aa20fa20c3"
+      "url": "https://github.com/SubashSK777/Pomo-Pomo/releases/download/v3.0.1/Pomo-Pomo-v3.0.1-Portable.exe",
+      "hash": "3e2722cd4cabf9639989ebf19d44cbaf66c7e1f254111fda9973557998c483cc"
     }
   },
   "bin": [
     [
-      "Pomo-Pomo-v3.0.0-Portable.exe",
+      "Pomo-Pomo-v3.0.1-Portable.exe",
       "pomo-pomo"
     ]
   ],
   "shortcuts": [
     [
-      "Pomo-Pomo-v3.0.0-Portable.exe",
+      "Pomo-Pomo-v3.0.1-Portable.exe",
       "Pomo Pomo"
     ]
   ],

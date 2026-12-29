@@ -4,10 +4,19 @@ All notable changes to **Pomo Pomo** are documented in this file.
 
 ---
 
+## [v3.0.1] — 2026-12-29
+
+### Fixed Google Drive & Google Tasks OAuth Connection
+- **Wired Windows Native TLS (`schannel`) into HTTP Client**: Fixed `ureq` + `native-tls` initialization by attaching `native_tls::TlsConnector` explicitly to `ureq::AgentBuilder` (`Unknown Scheme: cannot make HTTPS request because no TLS backend is configured`).
+- **Fixed Winsock Loopback OAuth Callback Listener**: Switched accepted loopback sockets back to blocking mode (`stream.set_nonblocking(false)`) before reading, read full multi-packet HTTP headers, ignored speculative empty sockets and `/favicon.ico` requests, and initialized COM cleanly around `ShellExecuteW`.
+- **Better Connection Diagnostics & Smooth Upgrades**: Kept OAuth/sync errors visible on both **Google Tasks** and **Backup & Cloud** panels (and extended error toast visibility to 10 seconds), and updated `setup.nsi` to gracefully close a running capsule before upgrading.
+
+---
+
 ## [v3.0.0] — 2026-12-29
 
 ### Complete Native Rust Rewrite
-Rebuilt **Pomo Pomo** from the ground up in **Rust** (`eframe` / `egui` / `wgpu` + Direct3D 11) for dramatically lower memory usage, instant startup, smoother rendering, and near-zero battery drain on Windows — while preserving 100% of the visual design and database compatibility of v2.x.
+Rebuilt **Pomo Pomo** from the ground up in **Rust** (`Win32 + Direct2D / DirectComposition`) for dramatically lower memory usage, instant startup, smoother rendering, and near-zero battery drain on Windows — while preserving 100% of the visual design and database compatibility of v2.x.
 
 - **Ultra-Lightweight Footprint**:
   - **Portable executable**: `3.61 MB` single standalone `.exe` with zero runtime DLL dependencies outside Windows system libraries (down from `66.51 MB` Electron portable).

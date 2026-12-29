@@ -5,7 +5,7 @@ Unicode True
 !include "x64.nsh"
 
 !ifndef VERSION
-  !define VERSION "3.0.0"
+  !define VERSION "3.0.1"
 !endif
 
 !define APP_NAME "Pomo Pomo"
@@ -135,6 +135,11 @@ Function DatabaseLocationPageLeave
 FunctionEnd
 
 Section "Install"
+  FindWindow $0 "PomoPomoPillWindow" ""
+  ${If} $0 != 0
+    SendMessage $0 0x0010 0 0
+    Sleep 1000
+  ${EndIf}
   SetShellVarContext all
   SetOutPath "$INSTDIR"
   File "..\dist\Pomo Pomo.exe"

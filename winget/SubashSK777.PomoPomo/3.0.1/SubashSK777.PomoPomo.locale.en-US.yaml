@@ -1,0 +1,25 @@
+PackageIdentifier: SubashSK777.PomoPomo
+PackageVersion: 3.0.1
+PackageLocale: en-US
+Publisher: Subash Kumar K
+PublisherUrl: https://github.com/SubashSK777
+PublisherSupportUrl: https://github.com/SubashSK777/Pomo-Pomo/issues
+Author: Subash Kumar K
+PackageName: Pomo Pomo
+PackageUrl: https://pomo-pomo-app.vercel.app
+License: ISC
+LicenseUrl: https://github.com/SubashSK777/Pomo-Pomo/blob/main/LICENSE
+ShortDescription: An unobtrusive native Rust desktop Pomodoro timer crafted for deep work, daily clarity, and Google Drive continuity.
+Description: |-
+  Pomo Pomo is an unobtrusive always-on-top native Rust Windows Pomodoro capsule paired with Focus Studio for daily study goals, Google Tasks, streak heatmaps, theme glow customization, and automatic Google Drive sync.
+Moniker: pomo-pomo
+Tags:
+  - pomodoro
+  - focus-timer
+  - productivity
+  - study-timer
+  - streak-tracker
+  - rust
+ReleaseNotesUrl: https://github.com/SubashSK777/Pomo-Pomo/releases/tag/v3.0.1
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

@@ -377,7 +377,12 @@ impl StudioState {
         self.banner_is_error = is_error;
         self.banner_visible = true;
         unsafe {
-            let _ = SetTimer(self.hwnd, TIMER_STUDIO_BANNER_ID, 5000, None);
+            let _ = SetTimer(
+                self.hwnd,
+                TIMER_STUDIO_BANNER_ID,
+                if is_error { 10000 } else { 5000 },
+                None,
+            );
         }
     }
 
@@ -2560,6 +2565,17 @@ impl StudioState {
                 accent,
                 self.connecting_oauth,
             );
+            if !drive_st.last_sync_error.is_empty() && !self.connecting_oauth {
+                d.draw_text_wrapped(
+                    &drive_st.last_sync_error,
+                    rect_f(cx - 220.0, cy + 88.0, 440.0, 38.0),
+                    11.0,
+                    500,
+                    Color::from_hex("#fda4af"),
+                    TextAlignH::Center,
+                    TextAlignV::Top,
+                );
+            }
             return;
         }
 
@@ -3757,13 +3773,18 @@ impl StudioState {
         } else {
             "Sync your local study.db with My Drive / Pomo Pomo after every session".to_string()
         };
-        let sub_r = rect_f(gix, gp.top + 32.0, pw - 190.0, 16.0);
+        let sub_col = if !drive_st.last_sync_error.is_empty() {
+            Color::from_hex("#fda4af")
+        } else {
+            Color::from_hex("#94a3b8")
+        };
+        let sub_r = rect_f(gix, gp.top + 32.0, pw - 190.0, 22.0);
         d.draw_text(
             &sub_txt,
             sub_r,
             11.0,
             400,
-            Color::from_hex("#94a3b8"),
+            sub_col,
             TextAlignH::Left,
             TextAlignV::Center,
         );

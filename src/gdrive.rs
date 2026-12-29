@@ -7,15 +7,18 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::fs;
 use std::io::{Read, Write};
-use std::net::TcpListener;
+use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use windows::core::PCWSTR;
-use windows::Win32::Foundation::{LocalFree, HLOCAL};
+use windows::Win32::Foundation::{LocalFree, HLOCAL, S_FALSE, S_OK};
 use windows::Win32::Security::Cryptography::{
     BCryptGenRandom, CryptProtectData, CryptUnprotectData, BCRYPT_USE_SYSTEM_PREFERRED_RNG,
     CRYPT_INTEGER_BLOB,
+};
+use windows::Win32::System::Com::{
+    CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE,
 };
 use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
@@ -162,11 +165,21 @@ fn dpapi_unprotect(cipher: &[u8]) -> Result<Vec<u8>, String> {
     }
 }
 
-fn open_url_in_browser(url: &str) {
+fn build_http_agent(timeout_secs: u64) -> Result<ureq::Agent, String> {
+    let tls = native_tls::TlsConnector::new()
+        .map_err(|e| format!("Failed initializing Windows TLS: {e}"))?;
+    Ok(ureq::AgentBuilder::new()
+        .timeout(Duration::from_secs(timeout_secs))
+        .tls_connector(Arc::new(tls))
+        .build())
+}
+
+fn open_url_in_browser(url: &str) -> Result<(), String> {
     let wide: Vec<u16> = url.encode_utf16().chain(Some(0)).collect();
     let op: Vec<u16> = "open\0".encode_utf16().collect();
     unsafe {
-        ShellExecuteW(
+        let co = CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+        let hinst = ShellExecuteW(
             None,
             PCWSTR(op.as_ptr()),
             PCWSTR(wide.as_ptr()),
@@ -174,7 +187,51 @@ fn open_url_in_browser(url: &str) {
             PCWSTR::null(),
             SW_SHOWNORMAL,
         );
+        if co == S_OK || co == S_FALSE {
+            CoUninitialize();
+        }
+        if (hinst.0 as usize) <= 32 {
+            return Err(format!(
+                "Failed to open browser window for Google sign-in (ShellExecute code {}).",
+                hinst.0 as usize
+            ));
+        }
     }
+    Ok(())
+}
+
+/// Ensures accepted socket is blocking (Windows inherits non-blocking mode from listener)
+/// and reads the complete HTTP request header block.
+fn read_loopback_http_request(stream: &mut TcpStream) -> String {
+    let _ = stream.set_nonblocking(false);
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
+    let mut buf = Vec::with_capacity(4096);
+    let mut chunk = [0u8; 2048];
+    loop {
+        match stream.read(&mut chunk) {
+            Ok(0) => break,
+            Ok(n) => {
+                buf.extend_from_slice(&chunk[..n]);
+                if buf.windows(4).any(|w| w == b"\r\n\r\n")
+                    || buf.windows(2).any(|w| w == b"\n\n")
+                    || buf.len() >= 32768
+                {
+                    break;
+                }
+            }
+            Err(_) => break,
+        }
+    }
+    String::from_utf8_lossy(&buf).into_owned()
+}
+
+fn write_http_response(stream: &mut TcpStream, status_line: &str, content_type: &str, body: &str) {
+    let resp = format!(
+        "HTTP/1.1 {status_line}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    );
+    let _ = stream.write_all(resp.as_bytes());
+    let _ = stream.flush();
 }
 
 fn escape_drive_query(val: &str) -> String {
@@ -488,10 +545,19 @@ impl GoogleDriveSync {
                 urlencoding::encode(&folder_id)
             )
         };
-        open_url_in_browser(&url);
+        let _ = open_url_in_browser(&url);
     }
 
     pub fn connect(&self) -> Result<DriveStatus, String> {
+        let res = self.connect_inner();
+        if let Err(ref err) = res {
+            let mut st = self.state.lock().unwrap();
+            st.last_sync_error = err.clone();
+        }
+        res
+    }
+
+    fn connect_inner(&self) -> Result<DriveStatus, String> {
         let (client_id, client_secret) = {
             let st = self.state.lock().unwrap();
             self.effective_credentials(&st)
@@ -524,7 +590,7 @@ impl GoogleDriveSync {
             urlencoding::encode(&challenge),
             urlencoding::encode(&expected_state),
         );
-        open_url_in_browser(&auth_url);
+        open_url_in_browser(&auth_url)?;
 
         let deadline = Instant::now() + Duration::from_secs(180);
         let mut auth_code: Option<String> = None;
@@ -532,20 +598,24 @@ impl GoogleDriveSync {
         while Instant::now() < deadline {
             match listener.accept() {
                 Ok((mut stream, _)) => {
-                    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
-                    let mut buf = [0u8; 8192];
-                    let n = stream.read(&mut buf).unwrap_or(0);
-                    let req = String::from_utf8_lossy(&buf[..n]);
+                    let req = read_loopback_http_request(&mut stream);
                     let first_line = req.lines().next().unwrap_or("");
+                    if first_line.trim().is_empty() {
+                        continue;
+                    }
                     let path_and_query = first_line.split_whitespace().nth(1).unwrap_or("/");
                     let (req_path, raw_query) = match path_and_query.split_once('?') {
                         Some((p, q)) => (p, q),
                         None => (path_and_query, ""),
                     };
 
+                    if req_path == "/favicon.ico" {
+                        write_http_response(&mut stream, "204 No Content", "text/plain", "");
+                        continue;
+                    }
+
                     if req_path != "/oauth2callback" {
-                        let resp = "HTTP/1.1 404 Not Found\r\nContent-Length: 9\r\nConnection: close\r\n\r\nNot found";
-                        let _ = stream.write_all(resp.as_bytes());
+                        write_http_response(&mut stream, "404 Not Found", "text/plain", "Not found");
                         continue;
                     }
 
@@ -559,11 +629,12 @@ impl GoogleDriveSync {
                             false,
                             &format!("Google sign-in was cancelled or denied ({err})."),
                         );
-                        let resp = format!(
-                            "HTTP/1.1 400 Bad Request\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{html}",
-                            html.len()
+                        write_http_response(
+                            &mut stream,
+                            "400 Bad Request",
+                            "text/html; charset=utf-8",
+                            &html,
                         );
-                        let _ = stream.write_all(resp.as_bytes());
                         return Err(format!("Google authorization failed: {err}"));
                     }
 
@@ -574,11 +645,12 @@ impl GoogleDriveSync {
                             false,
                             "Invalid authorization state. Please try connecting again.",
                         );
-                        let resp = format!(
-                            "HTTP/1.1 400 Bad Request\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{html}",
-                            html.len()
+                        write_http_response(
+                            &mut stream,
+                            "400 Bad Request",
+                            "text/html; charset=utf-8",
+                            &html,
                         );
-                        let _ = stream.write_all(resp.as_bytes());
                         return Err("Invalid OAuth state received.".to_string());
                     }
 
@@ -586,12 +658,12 @@ impl GoogleDriveSync {
                         true,
                         "Pomo Pomo now has access to its \"Pomo Pomo\" folder in your Google Drive. You can close this tab and return to the app.",
                     );
-                    let resp = format!(
-                        "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{html}",
-                        html.len()
+                    write_http_response(
+                        &mut stream,
+                        "200 OK",
+                        "text/html; charset=utf-8",
+                        &html,
                     );
-                    let _ = stream.write_all(resp.as_bytes());
-                    let _ = stream.flush();
                     auth_code = Some(code);
                     break;
                 }
@@ -615,9 +687,7 @@ impl GoogleDriveSync {
             form.push(("client_secret", &client_secret));
         }
 
-        let agent = ureq::AgentBuilder::new()
-            .timeout(Duration::from_secs(20))
-            .build();
+        let agent = build_http_agent(20)?;
         let token_json: serde_json::Value = match agent
             .post("https://oauth2.googleapis.com/token")
             .send_form(&form)
@@ -720,9 +790,7 @@ impl GoogleDriveSync {
             form.push(("client_secret", &client_secret));
         }
 
-        let agent = ureq::AgentBuilder::new()
-            .timeout(Duration::from_secs(20))
-            .build();
+        let agent = build_http_agent(20)?;
         let json: serde_json::Value = match agent
             .post("https://oauth2.googleapis.com/token")
             .send_form(&form)
@@ -782,9 +850,7 @@ impl GoogleDriveSync {
         method: &str,
         body: Option<&serde_json::Value>,
     ) -> Result<(u16, Option<serde_json::Value>), String> {
-        let agent = ureq::AgentBuilder::new()
-            .timeout(Duration::from_secs(20))
-            .build();
+        let agent = build_http_agent(20)?;
         let mut req = agent
             .request(method, url)
             .set("Authorization", &format!("Bearer {token}"));
@@ -982,9 +1048,7 @@ impl GoogleDriveSync {
                 )
             };
 
-            let agent = ureq::AgentBuilder::new()
-                .timeout(Duration::from_secs(30))
-                .build();
+            let agent = build_http_agent(30)?;
             let resp_res = agent
                 .request(method, &upload_url)
                 .set("Authorization", &format!("Bearer {token}"))
@@ -1060,9 +1124,7 @@ impl GoogleDriveSync {
                 return Ok(false);
             };
 
-            let agent = ureq::AgentBuilder::new()
-                .timeout(Duration::from_secs(30))
-                .build();
+            let agent = build_http_agent(30)?;
             let dl_url = format!(
                 "https://www.googleapis.com/drive/v3/files/{}?alt=media",
                 urlencoding::encode(&file_id)
@@ -1304,5 +1366,86 @@ impl GoogleDriveSync {
                 .unwrap_or("")
                 .to_string(),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_build_http_agent_and_html_escape() {
+        assert!(build_http_agent(10).is_ok());
+        let html = render_oauth_callback_html(false, "<script>alert('x')</script>");
+        assert!(!html.contains("<script>"));
+        assert!(html.contains("&lt;script&gt;"));
+    }
+
+    #[test]
+    fn test_loopback_handles_nonblocking_preconnect_favicon_and_delayed_get() {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind loopback");
+        let port = listener.local_addr().unwrap().port();
+        listener.set_nonblocking(true).expect("set nonblocking");
+
+        let client = std::thread::spawn(move || {
+            // 1. Speculative 0-byte preconnect socket closed immediately
+            let _ = TcpStream::connect(("127.0.0.1", port)).unwrap();
+
+            // 2. Favicon request
+            let mut s2 = TcpStream::connect(("127.0.0.1", port)).unwrap();
+            s2.write_all(b"GET /favicon.ico HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+                .unwrap();
+            let mut r2 = String::new();
+            let _ = s2.read_to_string(&mut r2);
+            assert!(r2.starts_with("HTTP/1.1 204 No Content"));
+
+            // 3. Delayed + split OAuth callback GET (exposes Winsock inherited nonblocking bug)
+            let mut s3 = TcpStream::connect(("127.0.0.1", port)).unwrap();
+            std::thread::sleep(Duration::from_millis(80));
+            s3.write_all(b"GET /oauth2callback?code=ok_123").unwrap();
+            s3.flush().unwrap();
+            std::thread::sleep(Duration::from_millis(40));
+            s3.write_all(b"&state=st_xyz HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+                .unwrap();
+            s3.flush().unwrap();
+            let mut r3 = String::new();
+            let _ = s3.read_to_string(&mut r3);
+            assert!(r3.starts_with("HTTP/1.1 200 OK"));
+        });
+
+        let deadline = Instant::now() + Duration::from_secs(5);
+        let mut got = None;
+        while Instant::now() < deadline {
+            match listener.accept() {
+                Ok((mut stream, _)) => {
+                    let req = read_loopback_http_request(&mut stream);
+                    let first = req.lines().next().unwrap_or("");
+                    if first.trim().is_empty() {
+                        continue;
+                    }
+                    let path_q = first.split_whitespace().nth(1).unwrap_or("/");
+                    let (p, q) = path_q.split_once('?').unwrap_or((path_q, ""));
+                    if p == "/favicon.ico" {
+                        write_http_response(&mut stream, "204 No Content", "text/plain", "");
+                        continue;
+                    }
+                    if p == "/oauth2callback" {
+                        let params = parse_query_params(q);
+                        write_http_response(&mut stream, "200 OK", "text/html", "ok");
+                        got = Some(params);
+                        break;
+                    }
+                }
+                Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+                Err(e) => panic!("accept failed: {e}"),
+            }
+        }
+
+        client.join().unwrap();
+        let params = got.expect("expected oauth2callback params");
+        assert!(params.iter().any(|(k, v)| k == "code" && v == "ok_123"));
+        assert!(params.iter().any(|(k, v)| k == "state" && v == "st_xyz"));
     }
 }

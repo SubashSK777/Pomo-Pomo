@@ -1,10 +1,10 @@
 # Pomo Pomo — Minimal Floating Pomodoro Timer & Focus Studio
 
-> Pomo Pomo is a free, open-source minimal Pomodoro timer and floating desktop Focus Studio for Windows 10 and Windows 11, built natively in Rust (`eframe`/`egui`) with offline-first SQLite.
+> Pomo Pomo is a free, open-source minimal Pomodoro timer and floating desktop Focus Studio for Windows 10 and Windows 11, built natively in Rust (Win32 + Direct2D / DirectComposition) with offline-first SQLite.
 
 - Website: https://pomo-pomo-app.vercel.app
 - GitHub Repository: https://github.com/SubashSK777/Pomo-Pomo
-- Latest Release (v3.0.0): https://github.com/SubashSK777/Pomo-Pomo/releases/latest
+- Latest Release (v3.0.1): https://github.com/SubashSK777/Pomo-Pomo/releases/latest
 - Author: Subash Kumar K (https://github.com/SubashSK777)
 - License: GNU GPL v3
 
@@ -24,8 +24,8 @@ Pomo Pomo pairs an always-on-top `368x48` matte dark obsidian floating capsule w
 
 ## Installation (Windows)
 
-- **Windows Installer**: `Pomo-Pomo-v3.0.0-Setup.exe`
-- **Portable App**: `Pomo-Pomo-v3.0.0-Portable.exe`
+- **Windows Installer**: `Pomo-Pomo-v3.0.1-Setup.exe`
+- **Portable App**: `Pomo-Pomo-v3.0.1-Portable.exe`
 - **Scoop**:
   ```powershell
   scoop bucket add pomo-pomo https://github.com/SubashSK777/Pomo-Pomo

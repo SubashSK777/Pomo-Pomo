@@ -650,11 +650,12 @@ dependencies = [
 
 [[package]]
 name = "pomo-pomo"
-version = "3.0.0"
+version = "3.0.1"
 dependencies = [
  "aes-gcm",
  "base64",
  "chrono",
+ "native-tls",
  "rusqlite",
  "serde",
  "serde_json",
