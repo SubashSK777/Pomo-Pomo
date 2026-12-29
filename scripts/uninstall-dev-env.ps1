@@ -22,12 +22,14 @@ if (Test-Path $ManifestPath) {
                 $Filtered = ($UserPath -split ";") | Where-Object {
                     $_ -ne "" -and ($Manifest.addedUserPathEntries -notcontains $_)
                 }
-                [Environment]::SetEnvironmentVariable("Path", ($Filtered -join ";"), "User")
+                [Environment]::SetEnvironmentVariable("Path", ($Filtered -join ";"), [EnvironmentVariableTarget]::User)
             }
         }
         if ($Manifest.addedUserEnvVars) {
-            foreach ($VarName in $Manifest.addedUserEnvVars) {
-                [Environment]::SetEnvironmentVariable($VarName, $null, "User")
+            foreach ($VarName in @($Manifest.addedUserEnvVars)) {
+                if ($VarName -is [string] -and -not [string]::IsNullOrWhiteSpace($VarName)) {
+                    [Environment]::SetEnvironmentVariable($VarName, [string]$null, [EnvironmentVariableTarget]::User)
+                }
             }
         }
     } catch {
