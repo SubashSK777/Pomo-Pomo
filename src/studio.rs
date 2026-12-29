@@ -113,6 +113,14 @@ pub enum StudioOutcome {
     Redraw,
     ResetPillPosition,
     AppearanceChanged,
+    RunExport(HWND),
+    RunImport(HWND),
+    RevealDbPath,
+    PickCustomColor {
+        hwnd: HWND,
+        setting_key: &'static str,
+        init_colorref: u32,
+    },
 }
 
 struct ThemePair {
@@ -801,12 +809,11 @@ impl StudioState {
             }
             HitId::FocusCustomColor => {
                 let init = Color::from_hex(&ctrl.appearance().neon_color).to_colorref();
-                if let Some(cr) = dialogs::pick_color_dialog(self.hwnd, init) {
-                    let hex = Color::from_colorref(cr).to_hex();
-                    ctrl.set_setting("neon_color", &hex, self.selected_days, hm_days);
-                    return StudioOutcome::AppearanceChanged;
+                StudioOutcome::PickCustomColor {
+                    hwnd: self.hwnd,
+                    setting_key: "neon_color",
+                    init_colorref: init,
                 }
-                StudioOutcome::None
             }
             HitId::BreakSwatch(c) => {
                 ctrl.set_setting("break_neon_color", &c, self.selected_days, hm_days);
@@ -814,12 +821,11 @@ impl StudioState {
             }
             HitId::BreakCustomColor => {
                 let init = Color::from_hex(&ctrl.appearance().break_neon_color).to_colorref();
-                if let Some(cr) = dialogs::pick_color_dialog(self.hwnd, init) {
-                    let hex = Color::from_colorref(cr).to_hex();
-                    ctrl.set_setting("break_neon_color", &hex, self.selected_days, hm_days);
-                    return StudioOutcome::AppearanceChanged;
+                StudioOutcome::PickCustomColor {
+                    hwnd: self.hwnd,
+                    setting_key: "break_neon_color",
+                    init_colorref: init,
                 }
-                StudioOutcome::None
             }
             HitId::FlowSwatch(c) => {
                 ctrl.set_setting("flow_neon_color", &c, self.selected_days, hm_days);
@@ -827,12 +833,11 @@ impl StudioState {
             }
             HitId::FlowCustomColor => {
                 let init = Color::from_hex(&ctrl.appearance().flow_neon_color).to_colorref();
-                if let Some(cr) = dialogs::pick_color_dialog(self.hwnd, init) {
-                    let hex = Color::from_colorref(cr).to_hex();
-                    ctrl.set_setting("flow_neon_color", &hex, self.selected_days, hm_days);
-                    return StudioOutcome::AppearanceChanged;
+                StudioOutcome::PickCustomColor {
+                    hwnd: self.hwnd,
+                    setting_key: "flow_neon_color",
+                    init_colorref: init,
                 }
-                StudioOutcome::None
             }
             HitId::AccentChip(c) => {
                 ctrl.set_setting("theme_accent", &c, self.selected_days, hm_days);
@@ -913,55 +918,8 @@ impl StudioState {
                 self.save_goal(next, ctrl);
                 StudioOutcome::Redraw
             }
-            HitId::ExportBtn => {
-                let default_name =
-                    format!("pomo-pomo-backup-{}.json", crate::db::format_local_date_now());
-                if let Some(path) = dialogs::save_backup_dialog(self.hwnd, &default_name) {
-                    match ctrl.db.export_to_file(&path) {
-                        Ok(res) => self.show_status(
-                            &format!(
-                                "Exported {} days and {} sessions to {}",
-                                res.days_count,
-                                res.sessions_count,
-                                res.file_path.display()
-                            ),
-                            false,
-                        ),
-                        Err(e) => self.show_status(&format!("Export failed: {e}"), true),
-                    }
-                }
-                StudioOutcome::Redraw
-            }
-            HitId::ImportBtn => {
-                if let Some(path) = dialogs::open_backup_dialog(self.hwnd) {
-                    let detail = format!("File: {}", path.display());
-                    if let Some(strategy) =
-                        dialogs::ask_merge_or_replace(self.hwnd, "Import Mode", &detail)
-                    {
-                        match ctrl.apply_imported_file(&path, strategy, self.selected_days, hm_days)
-                        {
-                            Ok(res) => {
-                                self.goal_text =
-                                    ctrl.last_summary.daily_goal_minutes.to_string();
-                                self.goal_caret = self.goal_text.chars().count();
-                                self.show_status(
-                                    &format!(
-                                        "Imported ({}): {} new sessions, {} updated across {} days.",
-                                        res.strategy,
-                                        res.sessions_imported,
-                                        res.sessions_updated,
-                                        res.days_affected
-                                    ),
-                                    false,
-                                );
-                                return StudioOutcome::AppearanceChanged;
-                            }
-                            Err(e) => self.show_status(&format!("Import failed: {e}"), true),
-                        }
-                    }
-                }
-                StudioOutcome::Redraw
-            }
+            HitId::ExportBtn => StudioOutcome::RunExport(self.hwnd),
+            HitId::ImportBtn => StudioOutcome::RunImport(self.hwnd),
             HitId::CopyDbPathBtn => {
                 let p = ctrl.last_summary.db_path.to_string_lossy().to_string();
                 if dialogs::copy_text_to_clipboard(self.hwnd, &p) {
@@ -969,10 +927,7 @@ impl StudioState {
                 }
                 StudioOutcome::Redraw
             }
-            HitId::OpenDbFolderBtn => {
-                dialogs::reveal_file_in_explorer(&ctrl.last_summary.db_path);
-                StudioOutcome::None
-            }
+            HitId::OpenDbFolderBtn => StudioOutcome::RevealDbPath,
             HitId::ResetPosBtn => {
                 self.show_status("Floating timer snapped back to top-center.", false);
                 StudioOutcome::ResetPillPosition

@@ -14,7 +14,7 @@ use windows::Win32::UI::Controls::Dialogs::{
 };
 use windows::Win32::UI::Shell::{ILCreateFromPathW, SHOpenFolderAndSelectItems};
 use windows::Win32::UI::WindowsAndMessaging::{
-    MessageBoxW, IDNO, IDYES, MB_ICONQUESTION, MB_YESNOCANCEL,
+    MessageBoxW, IDNO, IDYES, MB_ICONQUESTION, MB_SETFOREGROUND, MB_TOPMOST, MB_YESNOCANCEL,
 };
 
 pub fn pick_color_dialog(owner: HWND, initial_rgb_colorref: u32) -> Option<u32> {
@@ -130,7 +130,7 @@ pub fn ask_merge_or_replace(owner: HWND, title: &str, detail: &str) -> Option<&'
             owner,
             PCWSTR(text_w.as_ptr()),
             PCWSTR(title_w.as_ptr()),
-            MB_YESNOCANCEL | MB_ICONQUESTION,
+            MB_YESNOCANCEL | MB_ICONQUESTION | MB_SETFOREGROUND | MB_TOPMOST,
         );
         if res == IDYES {
             Some("merge")

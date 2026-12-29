@@ -1011,8 +1011,18 @@ mod tests {
         assert_eq!(ir2.sessions_imported, 0);
         assert_eq!(ir2.sessions_updated, 0);
 
+        // Verify .db import (used by Google Drive Restore and Import Backup .db)
+        let p3 = temp_db_path("c");
+        let mut db3 = StudyDB::open(p3.clone()).expect("open db3");
+        let snap = temp_db_path("snap");
+        db.write_clean_sqlite_snapshot(&snap).expect("snapshot");
+        let ir_db = db3.import_from_file(&snap, "replace").expect("replace db");
+        assert_eq!(ir_db.sessions_imported, 1);
+        assert_eq!(db3.get_summary(14, 182).total_pomodoros, 1);
+
         drop(db);
         drop(db2);
+        drop(db3);
         let _ = fs::remove_file(&p1);
         let _ = fs::remove_file(format!("{}-wal", p1.display()));
         let _ = fs::remove_file(format!("{}-shm", p1.display()));
@@ -1020,6 +1030,11 @@ mod tests {
         let _ = fs::remove_file(format!("{}-wal", p2.display()));
         let _ = fs::remove_file(format!("{}-shm", p2.display()));
         let _ = fs::remove_file(format!("{}.pre-import.bak", p2.display()));
+        let _ = fs::remove_file(&p3);
+        let _ = fs::remove_file(format!("{}-wal", p3.display()));
+        let _ = fs::remove_file(format!("{}-shm", p3.display()));
+        let _ = fs::remove_file(format!("{}.pre-import.bak", p3.display()));
+        let _ = fs::remove_file(&snap);
         let _ = fs::remove_file(&exp);
     }
 }

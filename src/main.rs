@@ -526,22 +526,101 @@ fn redraw_both() {
     });
 }
 
-fn handle_bg_events() {
+fn run_export_with_dialog(owner: HWND) {
+    let default_name = format!("pomo-pomo-backup-{}.json", crate::db::format_local_date_now());
+    let Some(path) = dialogs::save_backup_dialog(owner, &default_name) else {
+        return;
+    };
     RT.with(|cell| {
         let mut guard = cell.borrow_mut();
-        let Some(rt) = guard.as_mut() else {
-            return;
-        };
-        let events: Vec<BgEvent> = rt.ctrl.bg_events.lock().unwrap().drain(..).collect();
-        if events.is_empty() {
-            return;
+        let Some(rt) = guard.as_mut() else { return };
+        let res = rt.ctrl.db.export_to_file(&path);
+        if let Some(s) = rt.studio.as_mut() {
+            match res {
+                Ok(ok) => s.show_status(
+                    &format!(
+                        "Exported {} days and {} sessions to {}",
+                        ok.days_count,
+                        ok.sessions_count,
+                        ok.file_path.display()
+                    ),
+                    false,
+                ),
+                Err(e) => s.show_status(&format!("Export failed: {e}"), true),
+            }
+            s.render(&rt.gfx, &mut rt.ctrl);
         }
-        let mut need_redraw_studio = false;
-        let mut need_redraw_pill = false;
+    });
+}
 
-        for ev in events {
-            match ev {
-                BgEvent::DriveConnected(res) => {
+fn run_import_with_dialog(owner: HWND) {
+    let Some(path) = dialogs::open_backup_dialog(owner) else {
+        return;
+    };
+    let detail = format!("File: {}", path.display());
+    let Some(strategy) = dialogs::ask_merge_or_replace(owner, "Import Mode", &detail) else {
+        return;
+    };
+    let mut changed = false;
+    RT.with(|cell| {
+        let mut guard = cell.borrow_mut();
+        let Some(rt) = guard.as_mut() else { return };
+        let (cdays, hdays) = rt
+            .studio
+            .as_ref()
+            .map(|s| (s.selected_days, s.desired_heatmap_weeks * 7))
+            .unwrap_or((14, 182));
+        let res = rt.ctrl.apply_imported_file(&path, strategy, cdays, hdays);
+        if let Some(s) = rt.studio.as_mut() {
+            match res {
+                Ok(r) => {
+                    s.goal_text = rt.ctrl.last_summary.daily_goal_minutes.to_string();
+                    s.goal_caret = s.goal_text.chars().count();
+                    s.show_status(
+                        &format!(
+                            "Imported ({}): {} new sessions, {} updated across {} days.",
+                            r.strategy,
+                            r.sessions_imported,
+                            r.sessions_updated,
+                            r.days_affected
+                        ),
+                        false,
+                    );
+                    changed = true;
+                }
+                Err(e) => s.show_status(&format!("Import failed: {e}"), true),
+            }
+        }
+    });
+    if changed {
+        redraw_both();
+    } else {
+        redraw_studio_only();
+    }
+}
+
+fn handle_bg_events() {
+    let events: Vec<BgEvent> = RT.with(|cell| {
+        let mut guard = cell.borrow_mut();
+        let Some(rt) = guard.as_mut() else {
+            return Vec::new();
+        };
+        let drained = rt.ctrl.bg_events.lock().unwrap().drain(..).collect();
+        drained
+    });
+    if events.is_empty() {
+        return;
+    }
+
+    let mut need_redraw_studio = false;
+    let mut need_redraw_pill = false;
+
+    for ev in events {
+        match ev {
+            BgEvent::DriveConnected(res) => {
+                RT.with(|cell| {
+                    let mut guard = cell.borrow_mut();
+                    let Some(rt) = guard.as_mut() else { return };
                     if let Some(s) = rt.studio.as_mut() {
                         s.connecting_oauth = false;
                     }
@@ -568,9 +647,13 @@ fn handle_bg_events() {
                             }
                         }
                     }
-                    need_redraw_studio = true;
-                }
-                BgEvent::DriveSynced(res) => {
+                });
+                need_redraw_studio = true;
+            }
+            BgEvent::DriveSynced(res) => {
+                RT.with(|cell| {
+                    let mut guard = cell.borrow_mut();
+                    let Some(rt) = guard.as_mut() else { return };
                     rt.ctrl.drive_status = rt.ctrl.drive.get_status();
                     if let Some(s) = rt.studio.as_mut() {
                         match res {
@@ -579,31 +662,46 @@ fn handle_bg_events() {
                             Err(e) => s.show_status(&format!("Google Drive sync failed: {e}"), true),
                         }
                     }
-                    need_redraw_studio = true;
-                }
-                BgEvent::DriveDownloadReady(res) => {
+                });
+                need_redraw_studio = true;
+            }
+            BgEvent::DriveDownloadReady(res) => {
+                let owner_hwnd = RT.with(|cell| {
+                    let mut guard = cell.borrow_mut();
+                    let Some(rt) = guard.as_mut() else {
+                        return HWND::default();
+                    };
                     rt.ctrl.drive_status = rt.ctrl.drive.get_status();
-                    let studio_hwnd = rt.studio.as_ref().map(|s| s.hwnd).unwrap_or_default();
-                    let (cdays, hdays) = rt
-                        .studio
-                        .as_ref()
-                        .map(|s| (s.selected_days, s.desired_heatmap_weeks * 7))
-                        .unwrap_or((14, 182));
-                    match res {
-                        Ok(None) => {
-                            if let Some(s) = rt.studio.as_mut() {
-                                s.show_status(
-                                    "No study.db backup found in My Drive / Pomo Pomo yet.",
-                                    true,
-                                );
+                    rt.studio.as_ref().map(|s| s.hwnd).unwrap_or_default()
+                });
+                match res {
+                    Ok(None) => {
+                        RT.with(|cell| {
+                            if let Some(rt) = cell.borrow_mut().as_mut() {
+                                if let Some(s) = rt.studio.as_mut() {
+                                    s.show_status(
+                                        "No study.db backup found in My Drive / Pomo Pomo yet.",
+                                        true,
+                                    );
+                                }
                             }
-                        }
-                        Ok(Some(temp_path)) => {
-                            if let Some(strategy) = dialogs::ask_merge_or_replace(
-                                studio_hwnd,
-                                "Restore from Google Drive",
-                                "How should the Google Drive database be applied?",
-                            ) {
+                        });
+                    }
+                    Ok(Some(temp_path)) => {
+                        // Show modal prompt with RT unborrowed so re-entrant WM_TIMER / WM_MOUSEMOVE never panic
+                        if let Some(strategy) = dialogs::ask_merge_or_replace(
+                            owner_hwnd,
+                            "Restore from Google Drive",
+                            "How should the Google Drive database be applied?",
+                        ) {
+                            RT.with(|cell| {
+                                let mut guard = cell.borrow_mut();
+                                let Some(rt) = guard.as_mut() else { return };
+                                let (cdays, hdays) = rt
+                                    .studio
+                                    .as_ref()
+                                    .map(|s| (s.selected_days, s.desired_heatmap_weeks * 7))
+                                    .unwrap_or((14, 182));
                                 let imp = rt.ctrl.apply_imported_file(
                                     &temp_path,
                                     strategy,
@@ -631,18 +729,26 @@ fn handle_bg_events() {
                                         ),
                                     }
                                 }
-                            }
-                            let _ = std::fs::remove_file(&temp_path);
+                            });
                         }
-                        Err(e) => {
-                            if let Some(s) = rt.studio.as_mut() {
-                                s.show_status(&format!("Google Drive restore failed: {e}"), true);
-                            }
-                        }
+                        let _ = std::fs::remove_file(&temp_path);
                     }
-                    need_redraw_studio = true;
+                    Err(e) => {
+                        RT.with(|cell| {
+                            if let Some(rt) = cell.borrow_mut().as_mut() {
+                                if let Some(s) = rt.studio.as_mut() {
+                                    s.show_status(&format!("Google Drive restore failed: {e}"), true);
+                                }
+                            }
+                        });
+                    }
                 }
-                BgEvent::StartupCloudDownloadReady(maybe_path) => {
+                need_redraw_studio = true;
+            }
+            BgEvent::StartupCloudDownloadReady(maybe_path) => {
+                RT.with(|cell| {
+                    let mut guard = cell.borrow_mut();
+                    let Some(rt) = guard.as_mut() else { return };
                     rt.ctrl.drive_status = rt.ctrl.drive.get_status();
                     if let Some(temp_path) = maybe_path {
                         let (cdays, hdays) = rt
@@ -659,8 +765,12 @@ fn handle_bg_events() {
                         }
                         let _ = std::fs::remove_file(&temp_path);
                     }
-                }
-                BgEvent::TaskListsLoaded(res) => {
+                });
+            }
+            BgEvent::TaskListsLoaded(res) => {
+                RT.with(|cell| {
+                    let mut guard = cell.borrow_mut();
+                    let Some(rt) = guard.as_mut() else { return };
                     match res {
                         Ok(lists) => {
                             if let Some(s) = rt.studio.as_mut() {
@@ -686,9 +796,13 @@ fn handle_bg_events() {
                             }
                         }
                     }
-                    need_redraw_studio = true;
-                }
-                BgEvent::TasksLoaded(res) => {
+                });
+                need_redraw_studio = true;
+            }
+            BgEvent::TasksLoaded(res) => {
+                RT.with(|cell| {
+                    let mut guard = cell.borrow_mut();
+                    let Some(rt) = guard.as_mut() else { return };
                     if let Some(s) = rt.studio.as_mut() {
                         s.tasks_loading = false;
                         match res {
@@ -704,9 +818,13 @@ fn handle_bg_events() {
                             }
                         }
                     }
-                    need_redraw_studio = true;
-                }
-                BgEvent::TaskCreated(res) => {
+                });
+                need_redraw_studio = true;
+            }
+            BgEvent::TaskCreated(res) => {
+                RT.with(|cell| {
+                    let mut guard = cell.borrow_mut();
+                    let Some(rt) = guard.as_mut() else { return };
                     match res {
                         Ok(_) => {
                             if let Some(s) = rt.studio.as_mut() {
@@ -719,9 +837,13 @@ fn handle_bg_events() {
                             }
                         }
                     }
-                    need_redraw_studio = true;
-                }
-                BgEvent::TaskToggled(res) => {
+                });
+                need_redraw_studio = true;
+            }
+            BgEvent::TaskToggled(res) => {
+                RT.with(|cell| {
+                    let mut guard = cell.borrow_mut();
+                    let Some(rt) = guard.as_mut() else { return };
                     match res {
                         Ok(_) => {
                             if let Some(s) = rt.studio.as_mut() {
@@ -734,23 +856,27 @@ fn handle_bg_events() {
                             }
                         }
                     }
-                    need_redraw_studio = true;
+                });
+                need_redraw_studio = true;
+            }
+        }
+    }
+
+    if need_redraw_pill && need_redraw_studio {
+        redraw_both();
+    } else if need_redraw_pill {
+        RT.with(|cell| {
+            let mut guard = cell.borrow_mut();
+            if let Some(rt) = guard.as_mut() {
+                let app = rt.ctrl.last_summary.appearance.clone();
+                if let Some(p) = rt.pill.as_mut() {
+                    p.render(&rt.gfx, &app);
                 }
             }
-        }
-
-        let app = rt.ctrl.last_summary.appearance.clone();
-        if need_redraw_pill {
-            if let Some(p) = rt.pill.as_mut() {
-                p.render(&rt.gfx, &app);
-            }
-        }
-        if need_redraw_studio {
-            if let Some(s) = rt.studio.as_mut() {
-                s.render(&rt.gfx, &mut rt.ctrl);
-            }
-        }
-    });
+        });
+    } else if need_redraw_studio {
+        redraw_studio_only();
+    }
 }
 
 fn setup_tray_icon(
@@ -884,7 +1010,9 @@ unsafe extern "system" fn pill_wnd_proc(
             let y_dip = (sy - wrc.top) as f32 / scale;
 
             let hit_inside = RT.with(|cell| {
-                let guard = cell.borrow();
+                let Ok(guard) = cell.try_borrow() else {
+                    return true;
+                };
                 let Some(rt) = guard.as_ref() else {
                     return true;
                 };
@@ -901,9 +1029,9 @@ unsafe extern "system" fn pill_wnd_proc(
         }
         WM_SETCURSOR => {
             let hot = RT.with(|cell| {
-                cell.borrow()
-                    .as_ref()
-                    .and_then(|rt| rt.pill.as_ref().map(|p| p.hot_item))
+                cell.try_borrow()
+                    .ok()
+                    .and_then(|g| g.as_ref().and_then(|rt| rt.pill.as_ref().map(|p| p.hot_item)))
                     .unwrap_or(PillHit::None)
             });
             let cid = match hot {
@@ -1095,87 +1223,15 @@ unsafe extern "system" fn pill_wnd_proc(
                         }
                     });
                 }
-                IDM_TRAY_EXPORT => {
-                    let res_msg = RT.with(|cell| {
-                        let guard = cell.borrow();
-                        let rt = guard.as_ref()?;
-                        let name = format!(
-                            "pomo-pomo-backup-{}.json",
-                            crate::db::format_local_date_now()
-                        );
-                        let path = dialogs::save_backup_dialog(hwnd, &name)?;
-                        Some(rt.ctrl.db.export_to_file(&path))
-                    });
-                    if let Some(r) = res_msg {
-                        RT.with(|cell| {
-                            let mut guard = cell.borrow_mut();
-                            if let Some(rt) = guard.as_mut() {
-                                if let Some(s) = rt.studio.as_mut() {
-                                    match r {
-                                        Ok(ok) => s.show_status(
-                                            &format!(
-                                                "Exported {} days and {} sessions to {}",
-                                                ok.days_count,
-                                                ok.sessions_count,
-                                                ok.file_path.display()
-                                            ),
-                                            false,
-                                        ),
-                                        Err(e) => {
-                                            s.show_status(&format!("Export failed: {e}"), true)
-                                        }
-                                    }
-                                    s.render(&rt.gfx, &mut rt.ctrl);
-                                }
-                            }
-                        });
-                    }
-                }
-                IDM_TRAY_IMPORT => {
-                    let picked = dialogs::open_backup_dialog(hwnd);
-                    if let Some(path) = picked {
-                        let detail = format!("File: {}", path.display());
-                        if let Some(strategy) =
-                            dialogs::ask_merge_or_replace(hwnd, "Import Mode", &detail)
-                        {
-                            RT.with(|cell| {
-                                let mut guard = cell.borrow_mut();
-                                if let Some(rt) = guard.as_mut() {
-                                    let (cdays, hdays) = rt
-                                        .studio
-                                        .as_ref()
-                                        .map(|s| (s.selected_days, s.desired_heatmap_weeks * 7))
-                                        .unwrap_or((14, 182));
-                                    let res =
-                                        rt.ctrl.apply_imported_file(&path, strategy, cdays, hdays);
-                                    if let Some(s) = rt.studio.as_mut() {
-                                        match res {
-                                            Ok(r) => s.show_status(
-                                                &format!(
-                                                    "Imported ({}): {} new sessions, {} updated.",
-                                                    r.strategy,
-                                                    r.sessions_imported,
-                                                    r.sessions_updated
-                                                ),
-                                                false,
-                                            ),
-                                            Err(e) => {
-                                                s.show_status(&format!("Import failed: {e}"), true)
-                                            }
-                                        }
-                                    }
-                                }
-                            });
-                            redraw_both();
-                        }
-                    }
-                }
+                IDM_TRAY_EXPORT => run_export_with_dialog(hwnd),
+                IDM_TRAY_IMPORT => run_import_with_dialog(hwnd),
                 IDM_TRAY_OPEN_DB => {
-                    RT.with(|cell| {
-                        if let Some(rt) = cell.borrow().as_ref() {
-                            dialogs::reveal_file_in_explorer(&rt.ctrl.db.db_path);
-                        }
+                    let db_path = RT.with(|cell| {
+                        cell.borrow().as_ref().map(|rt| rt.ctrl.db.db_path.clone())
                     });
+                    if let Some(p) = db_path {
+                        dialogs::reveal_file_in_explorer(&p);
+                    }
                 }
                 IDM_TRAY_EXIT => perform_clean_exit(),
                 _ => {}
@@ -1291,7 +1347,9 @@ unsafe extern "system" fn studio_wnd_proc(
             }
 
             let is_cap = RT.with(|cell| {
-                let guard = cell.borrow();
+                let Ok(guard) = cell.try_borrow() else {
+                    return false;
+                };
                 let Some(rt) = guard.as_ref() else {
                     return false;
                 };
@@ -1309,9 +1367,9 @@ unsafe extern "system" fn studio_wnd_proc(
         WM_SETCURSOR => {
             if (lparam.0 & 0xFFFF) as u32 == HTCLIENT {
                 let hot = RT.with(|cell| {
-                    cell.borrow()
-                        .as_ref()
-                        .and_then(|rt| rt.studio.as_ref().and_then(|s| s.hot_id.clone()))
+                    cell.try_borrow()
+                        .ok()
+                        .and_then(|g| g.as_ref().and_then(|rt| rt.studio.as_ref().and_then(|s| s.hot_id.clone())))
                 });
                 let cid = match hot {
                     Some(HitId::NewTaskInput) | Some(HitId::GoalInput) => IDC_IBEAM,
@@ -1530,6 +1588,36 @@ fn handle_studio_outcome(outcome: StudioOutcome) {
                     s.render(&rt.gfx, &mut rt.ctrl);
                 }
             });
+        }
+        StudioOutcome::RunExport(owner) => run_export_with_dialog(owner),
+        StudioOutcome::RunImport(owner) => run_import_with_dialog(owner),
+        StudioOutcome::RevealDbPath => {
+            let db_path = RT.with(|cell| {
+                cell.borrow().as_ref().map(|rt| rt.ctrl.db.db_path.clone())
+            });
+            if let Some(p) = db_path {
+                dialogs::reveal_file_in_explorer(&p);
+            }
+        }
+        StudioOutcome::PickCustomColor {
+            hwnd,
+            setting_key,
+            init_colorref,
+        } => {
+            if let Some(cr) = dialogs::pick_color_dialog(hwnd, init_colorref) {
+                let hex = crate::gfx::Color::from_colorref(cr).to_hex();
+                RT.with(|cell| {
+                    let mut guard = cell.borrow_mut();
+                    let Some(rt) = guard.as_mut() else { return };
+                    let (cdays, hdays) = rt
+                        .studio
+                        .as_ref()
+                        .map(|s| (s.selected_days, s.desired_heatmap_weeks * 7))
+                        .unwrap_or((14, 182));
+                    rt.ctrl.set_setting(setting_key, &hex, cdays, hdays);
+                });
+                redraw_both();
+            }
         }
     }
 }

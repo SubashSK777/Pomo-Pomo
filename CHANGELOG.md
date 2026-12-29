@@ -4,6 +4,15 @@ All notable changes to **Pomo Pomo** are documented in this file.
 
 ---
 
+## [v3.0.2] — 2026-12-29
+
+### Fixed Google Drive Restore, Import Backup, Export & Color Picker Crashes
+- **Eliminated `RefCell` Re-Entrancy Panic Across Modal Win32 Dialogs**: Deferred `ask_merge_or_replace`, `open_backup_dialog`, `save_backup_dialog`, `pick_color_dialog`, and `reveal_file_in_explorer` outside thread-local `RT` (`RefCell`) borrows in `src/main.rs` and `src/studio.rs`. Previously, Win32 timer/mouse messages firing while the modal prompt was open re-entered `wnd_proc` and triggered an immediate `BorrowMutError` abort when clicking **Restore** (from Google Drive) or **Import Backup**.
+- **Topmost Modal Prompts**: Added `MB_SETFOREGROUND | MB_TOPMOST` to `ask_merge_or_replace` so the Merge/Replace confirmation dialog stays visible above the always-on-top capsule and Focus Studio.
+- **SQLite Restore Verification**: Added unit test coverage for `.db` full-snapshot replacement in `src/db.rs`.
+
+---
+
 ## [v3.0.1] — 2026-12-29
 
 ### Fixed Google Drive & Google Tasks OAuth Connection
